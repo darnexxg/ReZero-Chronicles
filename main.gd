@@ -43,22 +43,23 @@ func load_progress():
 	var data = file.get_var()
 	if data is Dictionary:
 		memories = maxi(0, int(data.get("memories", 0)))
-		objective = clampi(int(data.get("objective", 0)), 0, 3)
+		objective = clampi(int(data.get("objective", 0)), 0, 7)
 		helped = bool(data.get("helped", false))
 		route = str(data.get("route", "canon"))
 func return_by_death():
+	var mansion_checkpoint := objective >= 4 and route == "canon"
 	danger = false
 	pursuer.hide()
 	memories += 1
-	objective = 0
-	helped = false
+	objective = 4 if mansion_checkpoint else 0
+	helped = mansion_checkpoint
 	route = "canon"
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	sprint_locked = false
 	health = 100.0
 	stamina = 100.0
-	player.position = spawn
+	player.position = Vector3(0,1,39) if mansion_checkpoint else spawn
 	player.velocity = Vector3.ZERO
 	hint = "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard."
 	dialogue = "Subaru: He vuelto... pero recuerdo todo."
@@ -74,7 +75,7 @@ func start_pursuit():
 	pursuer.show()
 	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
 
-var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23)]
+var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23),Vector3(0,0,26),Vector3(0,0,44),Vector3(-7,0,58),Vector3(7,0,69)]
 func block(pos: Vector3, dimensions: Vector3, color: Color):
 	var body := StaticBody3D.new()
 	add_child(body)
@@ -117,6 +118,13 @@ func _ready():
 	sun.rotation_degrees = Vector3(-55,-35,0)
 	sun.shadow_enabled = true
 	block(Vector3(0,-0.5,0),Vector3(48,1,64),Color("#b7a58b"))
+	block(Vector3(0,-0.5,53),Vector3(48,1,42),Color("#87966d"))
+	block(Vector3(0,0.03,51),Vector3(5,0.06,40),Color("#b7a58b"))
+	# Temporary mansion courtyard greybox.
+	for side in [-1,1]:
+		block(Vector3(side*14,2.5,49),Vector3(5,5,16),Color("#c7c1b8"))
+		block(Vector3(side*14,2.5,65),Vector3(5,5,12),Color("#c7c1b8"))
+	block(Vector3(0,3,76),Vector3(28,6,5),Color("#b7b0a7"))
 	for i in range(7):
 		for side in [-1,1]:
 			var x: float = side * 12.0
@@ -131,7 +139,7 @@ func _ready():
 			block(Vector3(x-side*3.55,1.2,z),Vector3(0.1,2.4,1.3),Color("#594539"))
 	for i in range(targets.size()):
 		var marker := Label3D.new()
-		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín"][i]
+		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín", "Salida de Lugunica", "Mansión · Rem", "Jardín · Ram", "Bosque · investigación"][i]
 		marker.position = targets[i] + Vector3.UP * 2.5
 		marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		marker.font_size = 48
@@ -182,6 +190,7 @@ func _ready():
 	pursuer.add_child(threat)
 	pursuer.hide()
 	load_progress()
+	if objective >= 4 and route == "canon": player.position = Vector3(0,1,39)
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -249,7 +258,7 @@ func reset_story():
 	toggle_pause()
 
 func update_status():
-	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Prueba técnica completada."]
+	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Ve a la salida de Lugunica.","Habla con Rem en el patio.","Busca a Ram en el jardín.","Investiga el lindero del bosque.","Fin del capítulo provisional de la mansión."]
 	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: pausa\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -260,7 +269,7 @@ func _unhandled_input(event):
 			toggle_pause()
 			return
 		if paused: return
-		if event.keycode == KEY_E and not danger and objective < targets.size():
+		if event.keycode == KEY_E and not danger and objective < targets.size() and not route.begins_with("IF:"):
 			var target := targets[objective]
 			if Vector2(player.position.x-target.x,player.position.z-target.z).length() < 3:
 				if objective == 0:
@@ -274,6 +283,26 @@ func _unhandled_input(event):
 					objective = 2
 				elif objective == 2:
 					start_pursuit()
+				elif objective == 3:
+					objective = 4
+					dialogue = "Emilia: Ven conmigo. En la mansión podrás descansar."
+					dialogue_timer = 7.0
+					health = 100.0
+					stamina = 100.0
+					hint = ""
+				elif objective == 4:
+					objective = 5
+					dialogue = "Rem: No conozco tus intenciones. Procura no causar problemas."
+					dialogue_timer = 7.0
+				elif objective == 5:
+					objective = 6
+					dialogue = "Ram: Si vas al bosque, presta atención a lo que te rodea."
+					dialogue_timer = 7.0
+				elif objective == 6:
+					objective = 7
+					dialogue = "Subaru: Algo no encaja. Tendré que investigar antes de actuar."
+					dialogue_timer = 8.0
+					hint = "Continuación del arco en desarrollo."
 				save_progress()
 				update_status()
 	if event is InputEventMouseButton and event.pressed and not paused:
@@ -361,8 +390,9 @@ func _physics_process(delta):
 	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
-		markers[i].visible = i == objective
+		markers[i].visible = i == objective and not route.begins_with("IF:")
 	update_status()
+	if route.begins_with("IF:"): status.text = "RE:ZERO | Final alternativo: huida\nReinicia la historia desde el menú de pausa."
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
 	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar"
 	if dialogue_timer > 0.0:
