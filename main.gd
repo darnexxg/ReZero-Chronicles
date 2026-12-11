@@ -13,6 +13,50 @@ var hint := ""
 var dialogue := ""
 var dialogue_timer := 0.0
 var helped := false
+var health := 100.0
+var danger := false
+var pursuer: Node3D
+var pursuit_time := 0.0
+var safe_time := 0.0
+var dodge_time := 0.0
+var dodge_cooldown := 0.0
+var dodge_direction := Vector3.ZERO
+var save_path := "user://chronicles.save"
+func save_progress():
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	if file:
+		file.store_var({"memories": memories, "objective": objective, "helped": helped})
+func load_progress():
+	if not FileAccess.file_exists(save_path): return
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	if not file: return
+	var data = file.get_var()
+	if data is Dictionary:
+		memories = maxi(0, int(data.get("memories", 0)))
+		objective = clampi(int(data.get("objective", 0)), 0, 3)
+		helped = bool(data.get("helped", false))
+func return_by_death():
+	danger = false
+	pursuer.hide()
+	memories += 1
+	objective = 0
+	helped = false
+	health = 100.0
+	stamina = 100.0
+	player.position = spawn
+	player.velocity = Vector3.ZERO
+	hint = "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard."
+	dialogue = "Subaru: He vuelto... pero recuerdo todo."
+	dialogue_timer = 7.0
+	save_progress()
+func start_pursuit():
+	danger = true
+	pursuit_time = 0.0
+	safe_time = 0.0
+	pursuer.position = targets[2] + Vector3(0, 1, -2)
+	pursuer.show()
+	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
+
 var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23)]
 func block(pos: Vector3, dimensions: Vector3, color: Color):
 	var body := StaticBody3D.new()
@@ -103,6 +147,16 @@ func _ready():
 	mat.albedo_color = Color("#e6a45e")
 	mesh.material_override = mat
 	player.add_child(mesh)
+	pursuer = Node3D.new()
+	add_child(pursuer)
+	var threat := Label3D.new()
+	threat.text = "ELSA · amenaza provisional"
+	threat.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	threat.modulate = Color("#ff8394")
+	threat.font_size = 48
+	pursuer.add_child(threat)
+	pursuer.hide()
+	load_progress()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -124,7 +178,7 @@ func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if event.keycode == KEY_E and objective < targets.size():
+		if event.keycode == KEY_E and not danger and objective < targets.size():
 			var target := targets[objective]
 			if Vector2(player.position.x-target.x,player.position.z-target.z).length() < 3:
 				if objective == 0:
@@ -136,18 +190,9 @@ func _unhandled_input(event):
 					dialogue = "Reinhard: Si alguien está en peligro, acudiré contigo."
 					dialogue_timer = 7.0
 					objective = 2
-				elif objective == 2 and not helped:
-					memories += 1
-					objective = 0
-					player.position = spawn
-					player.velocity = Vector3.ZERO
-					hint = "Recuerdo: Elsa es demasiado fuerte. Necesito ayuda antes de enfrentarla."
-					dialogue = "Subaru: ¿Otra vez aquí? Recuerdo lo que pasó..."
-					dialogue_timer = 7.0
-				else:
-					objective += 1
-					dialogue = "Reinhard: Ponte a salvo. Yo me ocuparé de la asesina."
-					dialogue_timer = 8.0
+				elif objective == 2:
+					start_pursuit()
+				save_progress()
 				update_status()
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -161,6 +206,37 @@ func _physics_process(delta):
 	direction = direction.normalized().rotated(Vector3.UP,yaw)
 	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and stamina > 1.0 and direction.length() > 0.1
 	var speed := 8.0 if sprint else 4.5
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	dodge_time = maxf(0.0, dodge_time - delta)
+	if Input.is_physical_key_pressed(KEY_ALT) and dodge_cooldown <= 0.0 and stamina >= 25.0 and direction.length() > 0.1:
+		dodge_time = 0.24
+		dodge_cooldown = 0.8
+		dodge_direction = direction
+		stamina -= 25.0
+	if dodge_time > 0.0:
+		direction = dodge_direction
+		speed = 11.0
+	if danger:
+		pursuit_time += delta
+		var diff := player.position - pursuer.position
+		diff.y = 0.0
+		var distance := diff.length()
+		if distance > 0.7:
+			pursuer.position += diff.normalized() * 5.5 * delta
+		if distance < 2.0 and dodge_time <= 0.0:
+			health = maxf(0.0, health - 35.0 * delta)
+		if helped and pursuit_time > 8.0 and distance > 3.0:
+			safe_time += delta
+			if safe_time >= 2.0:
+				danger = false
+				pursuer.hide()
+				objective = 3
+				dialogue = "Reinhard: Estás a salvo. Yo me encargo."
+				dialogue_timer = 8.0
+				hint = "Incidente resuelto."
+				save_progress()
+		if health <= 0.0:
+			return_by_death()
 	stamina = clampf(stamina + (-25.0 if sprint else 15.0) * delta, 0.0, 100.0)
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
@@ -170,11 +246,17 @@ func _physics_process(delta):
 		markers[i].visible = i == objective
 	update_status()
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
+	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar"
 	if dialogue_timer > 0.0:
 		status.text += "\n\n" + dialogue
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
 	player.move_and_slide()
-	if player.position.y < -10: player.position = spawn
+	if player.position.y < -10: return_by_death()
 	var offset := Vector3(0,0,5).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,yaw)
-	camera.position = player.position + Vector3.UP*1.6 + offset
+	var origin := player.position + Vector3.UP * 0.7
+	var desired := player.position + Vector3.UP * 1.6 + offset
+	var query := PhysicsRayQueryParameters3D.create(origin, desired)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	camera.position = desired if hit.is_empty() else hit.position.lerp(origin, 0.08)
 	camera.look_at(player.position + Vector3.UP*0.7)
