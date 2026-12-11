@@ -25,6 +25,9 @@ var dodge_held := false
 var route := "canon"
 var pursuit_time := 0.0
 var safe_time := 0.0
+var attack_clock := 0.0
+var attack_windup := false
+var last_attack_hit := false
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
@@ -65,6 +68,8 @@ func start_pursuit():
 	danger = true
 	pursuit_time = 0.0
 	safe_time = 0.0
+	attack_clock = 0.0
+	attack_windup = false
 	pursuer.position = targets[2] + Vector3(0, 1, -2)
 	pursuer.show()
 	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
@@ -245,7 +250,7 @@ func reset_story():
 
 func update_status():
 	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Prueba técnica completada."]
-	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
+	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: pausa\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.003
@@ -305,14 +310,31 @@ func _physics_process(delta):
 		var diff := player.position - pursuer.position
 		diff.y = 0.0
 		var distance := diff.length()
-		if distance > 0.7:
+		attack_clock = maxf(0.0, attack_clock - delta)
+		if attack_windup:
+			pursuer.velocity = Vector3.ZERO
+			if attack_clock <= 0.0:
+				attack_windup = false
+				attack_clock = 1.15
+				last_attack_hit = distance < 2.4 and dodge_time <= 0.0
+				if last_attack_hit:
+					health = maxf(0.0, health - 34.0)
+					hint = "Elsa te alcanzó. Aprovecha su recuperación."
+				else:
+					hint = "Ataque evitado. Mantén la distancia."
+		elif distance < 2.0 and attack_clock <= 0.0:
+			attack_windup = true
+			attack_clock = 0.65
+			pursuer.velocity = Vector3.ZERO
+			hint = "¡Elsa prepara un ataque! Esquiva o aléjate."
+		elif attack_clock <= 0.0:
 			pursuer.velocity = diff.normalized() * 5.5
 		else:
 			pursuer.velocity = Vector3.ZERO
 		pursuer.move_and_slide()
-		if distance < 2.0 and dodge_time <= 0.0:
-			health = maxf(0.0, health - 35.0 * delta)
-		if helped and pursuit_time > 8.0 and distance > 3.0:
+		if health <= 0.0:
+			return_by_death()
+		if danger and helped and pursuit_time > 8.0 and distance > 3.0:
 			safe_time += delta
 			if safe_time >= 2.0:
 				danger = false
