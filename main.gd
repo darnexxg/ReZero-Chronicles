@@ -7,6 +7,9 @@ var status: Label
 var spawn := Vector3(0, 1, 8)
 var memories := 0
 var objective := 0
+var stamina := 100.0
+var markers: Array[Label3D] = []
+var hint := ""
 var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23)]
 func block(pos: Vector3, dimensions: Vector3, color: Color):
 	var body := StaticBody3D.new()
@@ -47,6 +50,23 @@ func _ready():
 			block(Vector3(x,2.5,z),Vector3(7,5,6),Color("#d8c6a7"))
 			block(Vector3(x,5.2,z),Vector3(7.6,0.5,6.6),Color("#794c46"))
 			block(Vector3(x-side*3.55,1.2,z),Vector3(0.1,2.4,1.3),Color("#594539"))
+	for i in range(targets.size()):
+		var marker := Label3D.new()
+		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín"][i]
+		marker.position = targets[i] + Vector3.UP * 2.5
+		marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		marker.font_size = 48
+		marker.outline_size = 10
+		add_child(marker)
+		markers.append(marker)
+	for i in range(12):
+		var z := float(i) * 4.5 - 27.0
+		for side in [-1, 1]:
+			var x := float(side) * 8.0
+			block(Vector3(x,0.12,z),Vector3(1.8,0.24,3.8),Color("#c9bba4"))
+			if i % 3 == 0:
+				block(Vector3(x,1.4,z),Vector3(0.15,2.8,0.15),Color("#493b35"))
+				block(Vector3(x,2.8,z),Vector3(0.45,0.5,0.45),Color("#e8b76b"))
 	player = CharacterBody3D.new()
 	add_child(player)
 	player.position = spawn
@@ -78,7 +98,7 @@ func _ready():
 	update_status()
 func update_status():
 	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Prueba técnica completada."]
-	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories)
+	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories) + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.003
@@ -93,6 +113,8 @@ func _unhandled_input(event):
 					memories += 1
 					objective = 0
 					player.position = spawn
+					player.velocity = Vector3.ZERO
+					hint = "Recuerdo: Elsa es demasiado fuerte. Necesito ayuda antes de enfrentarla."
 				else:
 					objective += 1
 				update_status()
@@ -105,8 +127,17 @@ func _physics_process(delta):
 	if Input.is_physical_key_pressed(KEY_A): direction.x -= 1
 	if Input.is_physical_key_pressed(KEY_D): direction.x += 1
 	direction = direction.normalized().rotated(Vector3.UP,yaw)
-	player.velocity.x = direction.x * 5
-	player.velocity.z = direction.z * 5
+	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and stamina > 1.0 and direction.length() > 0.1
+	var speed := 8.0 if sprint else 4.5
+	stamina = clampf(stamina + (-25.0 if sprint else 15.0) * delta, 0.0, 100.0)
+	player.velocity.x = direction.x * speed
+	player.velocity.z = direction.z * speed
+	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
+		player.velocity.y = 4.2
+	for i in range(markers.size()):
+		markers[i].visible = i == objective
+	update_status()
+	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
 	player.move_and_slide()
 	if player.position.y < -10: player.position = spawn
