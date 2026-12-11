@@ -10,6 +10,9 @@ var objective := 0
 var stamina := 100.0
 var markers: Array[Label3D] = []
 var hint := ""
+var dialogue := ""
+var dialogue_timer := 0.0
+var helped := false
 var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23)]
 func block(pos: Vector3, dimensions: Vector3, color: Color):
 	var body := StaticBody3D.new()
@@ -28,6 +31,16 @@ func block(pos: Vector3, dimensions: Vector3, color: Color):
 	box.size = dimensions
 	collision.shape = box
 	body.add_child(collision)
+func roof(pos: Vector3):
+	var node := MeshInstance3D.new()
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(7.8,2.1,6.8)
+	node.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#87524b")
+	node.material_override = mat
+	add_child(node)
+	node.position = pos + Vector3.UP * 1.05
 func _ready():
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -48,7 +61,12 @@ func _ready():
 			var x: float = side * 12.0
 			var z: float = i * 8.0 - 24.0
 			block(Vector3(x,2.5,z),Vector3(7,5,6),Color("#d8c6a7"))
-			block(Vector3(x,5.2,z),Vector3(7.6,0.5,6.6),Color("#794c46"))
+			roof(Vector3(x,5,z))
+			for dz in [-1.9,1.9]:
+				block(Vector3(x-side*3.53,3.6,z+dz),Vector3(0.12,1.25,1.1),Color("#513f37"))
+				block(Vector3(x-side*3.61,3.6,z+dz),Vector3(0.04,0.95,0.8),Color("#7895a1"))
+			for h in [0.4,2.5,4.8]:
+				block(Vector3(x-side*3.54,h,z),Vector3(0.12,0.16,6),Color("#70503b"))
 			block(Vector3(x-side*3.55,1.2,z),Vector3(0.1,2.4,1.3),Color("#594539"))
 	for i in range(targets.size()):
 		var marker := Label3D.new()
@@ -109,18 +127,32 @@ func _unhandled_input(event):
 		if event.keycode == KEY_E and objective < targets.size():
 			var target := targets[objective]
 			if Vector2(player.position.x-target.x,player.position.z-target.z).length() < 3:
-				if objective == 2 and memories == 0:
+				if objective == 0:
+					dialogue = "Emilia: Me han robado una insignia. ¿Has visto a una chica rubia?"
+					dialogue_timer = 7.0
+					objective = 1 if memories > 0 else 2
+				elif objective == 1:
+					helped = true
+					dialogue = "Reinhard: Si alguien está en peligro, acudiré contigo."
+					dialogue_timer = 7.0
+					objective = 2
+				elif objective == 2 and not helped:
 					memories += 1
 					objective = 0
 					player.position = spawn
 					player.velocity = Vector3.ZERO
 					hint = "Recuerdo: Elsa es demasiado fuerte. Necesito ayuda antes de enfrentarla."
+					dialogue = "Subaru: ¿Otra vez aquí? Recuerdo lo que pasó..."
+					dialogue_timer = 7.0
 				else:
 					objective += 1
+					dialogue = "Reinhard: Ponte a salvo. Yo me ocuparé de la asesina."
+					dialogue_timer = 8.0
 				update_status()
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _physics_process(delta):
+	dialogue_timer = maxf(0.0, dialogue_timer - delta)
 	var direction := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W): direction.z -= 1
 	if Input.is_physical_key_pressed(KEY_S): direction.z += 1
@@ -138,6 +170,8 @@ func _physics_process(delta):
 		markers[i].visible = i == objective
 	update_status()
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
+	if dialogue_timer > 0.0:
+		status.text += "\n\n" + dialogue
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
 	player.move_and_slide()
 	if player.position.y < -10: player.position = spawn
