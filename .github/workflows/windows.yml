@@ -1,0 +1,39 @@
+name: Windows prototype
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o godot.zip
+          unzip -q godot.zip
+          mv Godot_v4.3-stable_linux.x86_64 godot
+          chmod +x godot
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o templates.zip
+          unzip -q templates.zip
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates ~/.local/share/godot/export_templates/4.3.stable
+      - name: Import and smoke test
+        run: |
+          ./godot --headless --editor --path . --import
+          set -o pipefail
+          ./godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error' smoke.log; then exit 1; fi
+      - name: Export Windows
+        run: |
+          mkdir -p build
+          ./godot --headless --path . --export-release "Windows Desktop" build/ReZero.exe
+          test -s build/ReZero.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReZero-Windows-Prototype
+          path: build/
+          if-no-files-found: error
