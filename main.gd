@@ -4,6 +4,10 @@ var camera: Camera3D
 var yaw := 0.0
 var pitch := -0.2
 var status: Label
+var health_bar: ProgressBar
+var stamina_bar: ProgressBar
+var paused := false
+var pause_panel: PanelContainer
 var spawn := Vector3(0, 1, 8)
 var memories := 0
 var objective := 0
@@ -181,9 +185,64 @@ func _ready():
 	status = Label.new()
 	layer.add_child(status)
 	status.position = Vector2(20,20)
+	status.add_theme_color_override("font_outline_color", Color("#20202a"))
+	status.add_theme_constant_override("outline_size", 5)
 	status.add_theme_font_size_override("font_size",22)
+	health_bar = make_meter(layer, Vector2(20, 250), Color("#b84b59"))
+	stamina_bar = make_meter(layer, Vector2(20, 280), Color("#71a991"))
+	pause_panel = PanelContainer.new()
+	layer.add_child(pause_panel)
+	pause_panel.position = Vector2(420, 220)
+	pause_panel.custom_minimum_size = Vector2(400, 200)
+	var menu := VBoxContainer.new()
+	pause_panel.add_child(menu)
+	var heading := Label.new()
+	heading.text = "Crónicas del retorno — Pausa"
+	menu.add_child(heading)
+	for caption in ["Continuar", "Reiniciar historia", "Salir"]:
+		var button := Button.new()
+		button.text = caption
+		menu.add_child(button)
+		if caption == "Continuar": button.pressed.connect(toggle_pause)
+		elif caption == "Reiniciar historia": button.pressed.connect(reset_story)
+		else: button.pressed.connect(get_tree().quit)
+	pause_panel.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	update_status()
+func make_meter(layer: CanvasLayer, pos: Vector2, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	layer.add_child(bar)
+	bar.position = pos
+	bar.size = Vector2(220, 18)
+	bar.max_value = 100
+	bar.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
+func toggle_pause():
+	paused = not paused
+	pause_panel.visible = paused
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+func reset_story():
+	memories = 0
+	objective = 0
+	helped = false
+	route = "canon"
+	danger = false
+	pursuer.hide()
+	health = 100.0
+	stamina = 100.0
+	sprint_locked = false
+	dodge_time = 0.0
+	dodge_cooldown = 0.0
+	player.position = spawn
+	player.velocity = Vector3.ZERO
+	hint = ""
+	dialogue_timer = 0.0
+	save_progress()
+	toggle_pause()
+
 func update_status():
 	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Prueba técnica completada."]
 	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
@@ -193,7 +252,9 @@ func _unhandled_input(event):
 		pitch = clampf(pitch-event.relative.y*0.003,-0.9,0.3)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			toggle_pause()
+			return
+		if paused: return
 		if event.keycode == KEY_E and not danger and objective < targets.size():
 			var target := targets[objective]
 			if Vector2(player.position.x-target.x,player.position.z-target.z).length() < 3:
@@ -210,9 +271,12 @@ func _unhandled_input(event):
 					start_pursuit()
 				save_progress()
 				update_status()
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and not paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _physics_process(delta):
+	if paused: return
+	health_bar.value = health
+	stamina_bar.value = stamina
 	dialogue_timer = maxf(0.0, dialogue_timer - delta)
 	var direction := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W): direction.z -= 1
