@@ -15,7 +15,10 @@ var dialogue_timer := 0.0
 var helped := false
 var health := 100.0
 var danger := false
-var pursuer: Node3D
+var pursuer: CharacterBody3D
+var sprint_locked := false
+var dodge_held := false
+var route := "canon"
 var pursuit_time := 0.0
 var safe_time := 0.0
 var dodge_time := 0.0
@@ -25,7 +28,7 @@ var save_path := "user://chronicles.save"
 func save_progress():
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
-		file.store_var({"memories": memories, "objective": objective, "helped": helped})
+		file.store_var({"memories": memories, "objective": objective, "helped": helped, "route": route})
 func load_progress():
 	if not FileAccess.file_exists(save_path): return
 	var file := FileAccess.open(save_path, FileAccess.READ)
@@ -35,12 +38,17 @@ func load_progress():
 		memories = maxi(0, int(data.get("memories", 0)))
 		objective = clampi(int(data.get("objective", 0)), 0, 3)
 		helped = bool(data.get("helped", false))
+		route = str(data.get("route", "canon"))
 func return_by_death():
 	danger = false
 	pursuer.hide()
 	memories += 1
 	objective = 0
 	helped = false
+	route = "canon"
+	dodge_time = 0.0
+	dodge_cooldown = 0.0
+	sprint_locked = false
 	health = 100.0
 	stamina = 100.0
 	player.position = spawn
@@ -147,8 +155,16 @@ func _ready():
 	mat.albedo_color = Color("#e6a45e")
 	mesh.material_override = mat
 	player.add_child(mesh)
-	pursuer = Node3D.new()
+	pursuer = CharacterBody3D.new()
 	add_child(pursuer)
+	var enemy_collision := CollisionShape3D.new()
+	var enemy_capsule := CapsuleShape3D.new()
+	enemy_capsule.radius = 0.35
+	enemy_capsule.height = 1.6
+	enemy_collision.shape = enemy_capsule
+	pursuer.add_child(enemy_collision)
+	pursuer.collision_layer = 0
+	pursuer.collision_mask = 1
 	var threat := Label3D.new()
 	threat.text = "ELSA · amenaza provisional"
 	threat.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -170,7 +186,7 @@ func _ready():
 	update_status()
 func update_status():
 	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Prueba técnica completada."]
-	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories) + "\n" + hint
+	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: liberar ratón\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.003
@@ -204,15 +220,19 @@ func _physics_process(delta):
 	if Input.is_physical_key_pressed(KEY_A): direction.x -= 1
 	if Input.is_physical_key_pressed(KEY_D): direction.x += 1
 	direction = direction.normalized().rotated(Vector3.UP,yaw)
-	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and stamina > 1.0 and direction.length() > 0.1
+	if stamina <= 1.0: sprint_locked = true
+	if stamina >= 25.0: sprint_locked = false
+	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and direction.length() > 0.1
 	var speed := 8.0 if sprint else 4.5
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_time = maxf(0.0, dodge_time - delta)
-	if Input.is_physical_key_pressed(KEY_ALT) and dodge_cooldown <= 0.0 and stamina >= 25.0 and direction.length() > 0.1:
+	var dodge_pressed := Input.is_physical_key_pressed(KEY_ALT)
+	if dodge_pressed and not dodge_held and dodge_cooldown <= 0.0 and stamina >= 25.0 and direction.length() > 0.1:
 		dodge_time = 0.24
 		dodge_cooldown = 0.8
 		dodge_direction = direction
 		stamina -= 25.0
+	dodge_held = dodge_pressed
 	if dodge_time > 0.0:
 		direction = dodge_direction
 		speed = 11.0
@@ -222,7 +242,10 @@ func _physics_process(delta):
 		diff.y = 0.0
 		var distance := diff.length()
 		if distance > 0.7:
-			pursuer.position += diff.normalized() * 5.5 * delta
+			pursuer.velocity = diff.normalized() * 5.5
+		else:
+			pursuer.velocity = Vector3.ZERO
+		pursuer.move_and_slide()
 		if distance < 2.0 and dodge_time <= 0.0:
 			health = maxf(0.0, health - 35.0 * delta)
 		if helped and pursuit_time > 8.0 and distance > 3.0:
@@ -235,7 +258,16 @@ func _physics_process(delta):
 				dialogue_timer = 8.0
 				hint = "Incidente resuelto."
 				save_progress()
-		if health <= 0.0:
+		elif danger:
+			safe_time = 0.0
+		if danger and not helped and pursuit_time > 12.0 and player.position.z > 5.0:
+			danger = false
+			pursuer.hide()
+			route = "IF: huida"
+			objective = 3
+			hint = "Ruta IF: abandonaste la capital sin recuperar la insignia."
+			save_progress()
+		if danger and health <= 0.0:
 			return_by_death()
 	stamina = clampf(stamina + (-25.0 if sprint else 15.0) * delta, 0.0, 100.0)
 	player.velocity.x = direction.x * speed
