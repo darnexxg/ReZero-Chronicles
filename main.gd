@@ -33,6 +33,7 @@ var threat_label: Label3D
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
+var checkpoint_positions: Array[Vector3] = [Vector3(0,1,8), Vector3(0,1,-5), Vector3(0,1,-16), Vector3(0,1,8), Vector3(0,1,39), Vector3(0,1,44), Vector3(0,1,58), Vector3(0,1,44)]
 var save_path := "user://chronicles.save"
 func save_progress():
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
@@ -53,6 +54,7 @@ func return_by_death():
 	var mansion_checkpoint := objective >= 4 and route == "canon"
 	danger = false
 	pursuer.hide()
+	pursuer.collision_layer = 0
 	memories += 1
 	objective = 4 if mansion_checkpoint else 0
 	helped = mansion_checkpoint
@@ -76,6 +78,7 @@ func start_pursuit():
 	attack_windup = false
 	pursuer.position = targets[2] + Vector3(0, 1, -2)
 	pursuer.show()
+	pursuer.collision_layer = 2
 	threat_label.text = "ELSA · amenaza provisional"
 	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
 
@@ -184,8 +187,9 @@ func _ready():
 	enemy_capsule.height = 1.6
 	enemy_collision.shape = enemy_capsule
 	pursuer.add_child(enemy_collision)
-	pursuer.collision_layer = 0
+	pursuer.collision_layer = 2
 	pursuer.collision_mask = 1
+	player.collision_mask = 3
 	var threat := Label3D.new()
 	threat_label = threat
 	threat.text = "ELSA · amenaza provisional"
@@ -194,8 +198,10 @@ func _ready():
 	threat.font_size = 48
 	pursuer.add_child(threat)
 	pursuer.hide()
+	pursuer.collision_layer = 0
 	load_progress()
-	if objective >= 4 and route == "canon": player.position = Vector3(0,1,39)
+	player.position = checkpoint_positions[objective]
+	if route.begins_with("IF:"): player.position = spawn
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -251,6 +257,7 @@ func reset_story():
 	route = "canon"
 	danger = false
 	pursuer.hide()
+	pursuer.collision_layer = 0
 	health = 100.0
 	stamina = 100.0
 	sprint_locked = false
@@ -265,7 +272,7 @@ func reset_story():
 
 func update_status():
 	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Ve a la salida de Lugunica.","Habla con Rem en el patio.","Busca a Ram en el jardín.","Investiga el lindero del bosque.","Fin del capítulo provisional de la mansión."]
-	status.text = "RE:ZERO | Lugunica — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: pausa\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
+	status.text = "RE:ZERO | Crónicas del retorno — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: pausa\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * 0.003
@@ -318,6 +325,7 @@ func _unhandled_input(event):
 						pursuer.position = targets[6] + Vector3(0,1,3)
 						threat_label.text = "ULGARM · amenaza provisional"
 						pursuer.show()
+						pursuer.collision_layer = 2
 						hint = "Una bestia te acecha. Regresa al patio."
 				save_progress()
 				update_status()
@@ -383,6 +391,7 @@ func _physics_process(delta):
 		if danger and objective == 6 and player.position.z < 46.0:
 			danger = false
 			pursuer.hide()
+			pursuer.collision_layer = 0
 			forest_memory = true
 			objective = 4
 			hint = "Advierte a Rem sobre la bestia."
@@ -392,6 +401,7 @@ func _physics_process(delta):
 			if safe_time >= 2.0:
 				danger = false
 				pursuer.hide()
+				pursuer.collision_layer = 0
 				objective = 3
 				dialogue = "Reinhard: Estás a salvo. Yo me encargo."
 				dialogue_timer = 8.0
@@ -402,6 +412,7 @@ func _physics_process(delta):
 		if danger and objective == 2 and not helped and pursuit_time > 12.0 and player.position.z > 5.0:
 			danger = false
 			pursuer.hide()
+			pursuer.collision_layer = 0
 			route = "IF: huida"
 			objective = 3
 			hint = "Ruta IF: abandonaste la capital sin recuperar la insignia."
