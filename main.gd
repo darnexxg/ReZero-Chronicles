@@ -28,6 +28,8 @@ var safe_time := 0.0
 var attack_clock := 0.0
 var attack_windup := false
 var last_attack_hit := false
+var forest_memory := false
+var threat_label: Label3D
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
@@ -35,7 +37,7 @@ var save_path := "user://chronicles.save"
 func save_progress():
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
-		file.store_var({"memories": memories, "objective": objective, "helped": helped, "route": route})
+		file.store_var({"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory})
 func load_progress():
 	if not FileAccess.file_exists(save_path): return
 	var file := FileAccess.open(save_path, FileAccess.READ)
@@ -46,6 +48,7 @@ func load_progress():
 		objective = clampi(int(data.get("objective", 0)), 0, 7)
 		helped = bool(data.get("helped", false))
 		route = str(data.get("route", "canon"))
+		forest_memory = bool(data.get("forest_memory", false))
 func return_by_death():
 	var mansion_checkpoint := objective >= 4 and route == "canon"
 	danger = false
@@ -61,7 +64,7 @@ func return_by_death():
 	stamina = 100.0
 	player.position = Vector3(0,1,39) if mansion_checkpoint else spawn
 	player.velocity = Vector3.ZERO
-	hint = "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard."
+	hint = "Recuerdo: el bosque es peligroso. Advierte a Rem." if mansion_checkpoint else "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard."
 	dialogue = "Subaru: He vuelto... pero recuerdo todo."
 	dialogue_timer = 7.0
 	save_progress()
@@ -73,6 +76,7 @@ func start_pursuit():
 	attack_windup = false
 	pursuer.position = targets[2] + Vector3(0, 1, -2)
 	pursuer.show()
+	threat_label.text = "ELSA · amenaza provisional"
 	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
 
 var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23),Vector3(0,0,26),Vector3(0,0,44),Vector3(-7,0,58),Vector3(7,0,69)]
@@ -183,6 +187,7 @@ func _ready():
 	pursuer.collision_layer = 0
 	pursuer.collision_mask = 1
 	var threat := Label3D.new()
+	threat_label = threat
 	threat.text = "ELSA · amenaza provisional"
 	threat.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	threat.modulate = Color("#ff8394")
@@ -240,6 +245,7 @@ func toggle_pause():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 func reset_story():
 	memories = 0
+	forest_memory = false
 	objective = 0
 	helped = false
 	route = "canon"
@@ -292,17 +298,27 @@ func _unhandled_input(event):
 					hint = ""
 				elif objective == 4:
 					objective = 5
-					dialogue = "Rem: No conozco tus intenciones. Procura no causar problemas."
+					dialogue = "Rem: Si conoces el peligro del bosque, regresaré contigo." if forest_memory else "Rem: No conozco tus intenciones. Procura no causar problemas."
 					dialogue_timer = 7.0
 				elif objective == 5:
 					objective = 6
 					dialogue = "Ram: Si vas al bosque, presta atención a lo que te rodea."
 					dialogue_timer = 7.0
 				elif objective == 6:
-					objective = 7
-					dialogue = "Subaru: Algo no encaja. Tendré que investigar antes de actuar."
-					dialogue_timer = 8.0
-					hint = "Continuación del arco en desarrollo."
+					if forest_memory:
+						objective = 7
+						dialogue = "Rem: Gracias por advertirme. Regresemos antes de que oscurezca."
+						dialogue_timer = 8.0
+						hint = "Ruta de rescate provisional completada."
+					else:
+						danger = true
+						pursuit_time = 0.0
+						attack_clock = 0.0
+						attack_windup = false
+						pursuer.position = targets[6] + Vector3(0,1,3)
+						threat_label.text = "ULGARM · amenaza provisional"
+						pursuer.show()
+						hint = "Una bestia te acecha. Regresa al patio."
 				save_progress()
 				update_status()
 	if event is InputEventMouseButton and event.pressed and not paused:
@@ -348,22 +364,30 @@ func _physics_process(delta):
 				last_attack_hit = distance < 2.4 and dodge_time <= 0.0
 				if last_attack_hit:
 					health = maxf(0.0, health - 34.0)
-					hint = "Elsa te alcanzó. Aprovecha su recuperación."
+					hint = "La bestia te alcanzó." if objective == 6 else "Elsa te alcanzó. Aprovecha su recuperación."
 				else:
 					hint = "Ataque evitado. Mantén la distancia."
 		elif distance < 2.0 and attack_clock <= 0.0:
 			attack_windup = true
 			attack_clock = 0.65
 			pursuer.velocity = Vector3.ZERO
-			hint = "¡Elsa prepara un ataque! Esquiva o aléjate."
+			hint = "¡Ataque inminente! Esquiva o aléjate."
 		elif attack_clock <= 0.0:
 			pursuer.velocity = diff.normalized() * 5.5
 		else:
 			pursuer.velocity = Vector3.ZERO
 		pursuer.move_and_slide()
 		if health <= 0.0:
+			if objective == 6: forest_memory = true
 			return_by_death()
-		if danger and helped and pursuit_time > 8.0 and distance > 3.0:
+		if danger and objective == 6 and player.position.z < 46.0:
+			danger = false
+			pursuer.hide()
+			forest_memory = true
+			objective = 4
+			hint = "Advierte a Rem sobre la bestia."
+			save_progress()
+		if danger and objective == 2 and helped and pursuit_time > 8.0 and distance > 3.0:
 			safe_time += delta
 			if safe_time >= 2.0:
 				danger = false
@@ -375,7 +399,7 @@ func _physics_process(delta):
 				save_progress()
 		elif danger:
 			safe_time = 0.0
-		if danger and not helped and pursuit_time > 12.0 and player.position.z > 5.0:
+		if danger and objective == 2 and not helped and pursuit_time > 12.0 and player.position.z > 5.0:
 			danger = false
 			pursuer.hide()
 			route = "IF: huida"
