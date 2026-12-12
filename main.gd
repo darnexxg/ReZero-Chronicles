@@ -33,6 +33,10 @@ var threat_label: Label3D
 var dodge_time := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
+var recovery_delay := 0.0
+var enemy_heading := Vector3.ZERO
+var threat_visual: MeshInstance3D
+var threat_material: StandardMaterial3D
 var checkpoint_positions: Array[Vector3] = [Vector3(0,1,8), Vector3(0,1,-5), Vector3(0,1,-16), Vector3(0,1,8), Vector3(0,1,39), Vector3(0,1,44), Vector3(0,1,58), Vector3(0,1,44)]
 var save_path := "user://chronicles.save"
 func save_progress():
@@ -62,6 +66,7 @@ func return_by_death():
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	sprint_locked = false
+	recovery_delay = 0.0
 	health = 100.0
 	stamina = 100.0
 	player.position = Vector3(0,1,39) if mansion_checkpoint else spawn
@@ -197,6 +202,17 @@ func _ready():
 	threat.modulate = Color("#ff8394")
 	threat.font_size = 48
 	pursuer.add_child(threat)
+	threat.position.y = 1.3
+	# Original procedural threat indicator, not a character model.
+	threat_visual = MeshInstance3D.new()
+	var threat_mesh := CapsuleMesh.new()
+	threat_mesh.height = 1.6
+	threat_mesh.radius = 0.35
+	threat_visual.mesh = threat_mesh
+	threat_material = StandardMaterial3D.new()
+	threat_material.albedo_color = Color("#783d52")
+	threat_visual.material_override = threat_material
+	pursuer.add_child(threat_visual)
 	pursuer.hide()
 	pursuer.collision_layer = 0
 	load_progress()
@@ -261,6 +277,7 @@ func reset_story():
 	health = 100.0
 	stamina = 100.0
 	sprint_locked = false
+	recovery_delay = 0.0
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	player.position = spawn
@@ -354,11 +371,13 @@ func _physics_process(delta):
 		dodge_cooldown = 0.8
 		dodge_direction = direction
 		stamina -= 25.0
+		recovery_delay = 0.8
 	dodge_held = dodge_pressed
 	if dodge_time > 0.0:
 		direction = dodge_direction
 		speed = 11.0
 	if danger:
+		threat_material.albedo_color = Color("#ff9b42") if attack_windup else Color("#783d52")
 		pursuit_time += delta
 		var diff := player.position - pursuer.position
 		diff.y = 0.0
@@ -381,7 +400,16 @@ func _physics_process(delta):
 			pursuer.velocity = Vector3.ZERO
 			hint = "¡Ataque inminente! Esquiva o aléjate."
 		elif attack_clock <= 0.0:
-			pursuer.velocity = diff.normalized() * 5.5
+			enemy_heading = diff.normalized()
+			var enemy_speed := 4.8 if objective == 6 else 5.5
+			# Steer around static obstacles using short horizontal probes.
+			for angle in [0.0, 0.65, -0.65, 1.3, -1.3]:
+				var candidate := enemy_heading.rotated(Vector3.UP, float(angle))
+				var probe := PhysicsRayQueryParameters3D.create(pursuer.position, pursuer.position + candidate * 1.5, 1, [pursuer.get_rid(), player.get_rid()])
+				if get_world_3d().direct_space_state.intersect_ray(probe).is_empty():
+					enemy_heading = candidate
+					break
+			pursuer.velocity = enemy_heading * enemy_speed
 		else:
 			pursuer.velocity = Vector3.ZERO
 		pursuer.move_and_slide()
@@ -419,7 +447,13 @@ func _physics_process(delta):
 			save_progress()
 		if danger and health <= 0.0:
 			return_by_death()
-	stamina = clampf(stamina + (-25.0 if sprint else 15.0) * delta, 0.0, 100.0)
+	if sprint and dodge_time <= 0.0:
+		stamina = maxf(0.0, stamina - 25.0 * delta)
+		recovery_delay = 0.8
+	else:
+		recovery_delay = maxf(0.0, recovery_delay - delta)
+		if recovery_delay <= 0.0 and dodge_time <= 0.0:
+			stamina = minf(100.0, stamina + (22.0 if direction.is_zero_approx() else 12.0) * delta)
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
 	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
@@ -434,7 +468,9 @@ func _physics_process(delta):
 		status.text += "\n\n" + dialogue
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
 	player.move_and_slide()
-	if player.position.y < -10: return_by_death()
+	if player.position.y < -10:
+		if objective == 6 and danger: forest_memory = true
+		return_by_death()
 	var offset := Vector3(0,0,5).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,yaw)
 	var origin := player.position + Vector3.UP * 0.7
 	var desired := player.position + Vector3.UP * 1.6 + offset
