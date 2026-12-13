@@ -55,12 +55,13 @@ func load_progress():
 		route = str(data.get("route", "canon"))
 		forest_memory = bool(data.get("forest_memory", false))
 func return_by_death():
+	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
 	danger = false
 	pursuer.hide()
 	pursuer.collision_layer = 0
 	memories += 1
-	objective = 4 if mansion_checkpoint else 0
+	objective = 8 if sanctuary_checkpoint else (4 if mansion_checkpoint else 0)
 	helped = mansion_checkpoint
 	route = "canon"
 	dodge_time = 0.0
@@ -69,9 +70,9 @@ func return_by_death():
 	recovery_delay = 0.0
 	health = 100.0
 	stamina = 100.0
-	player.position = Vector3(0,1,39) if mansion_checkpoint else spawn
+	player.position = checkpoint_positions[objective]
 	player.velocity = Vector3.ZERO
-	hint = "Recuerdo: el bosque es peligroso. Advierte a Rem." if mansion_checkpoint else "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard."
+	hint = "Recuerdo: vuelve a investigar la barrera del Santuario." if sanctuary_checkpoint else ("Recuerdo: el bosque es peligroso. Advierte a Rem." if mansion_checkpoint else "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard.")
 	dialogue = "Subaru: He vuelto... pero recuerdo todo."
 	dialogue_timer = 7.0
 	save_progress()
@@ -130,7 +131,7 @@ func _ready():
 	sun.rotation_degrees = Vector3(-55,-35,0)
 	sun.shadow_enabled = true
 	block(Vector3(0,-0.5,0),Vector3(48,1,64),Color("#b7a58b"))
-	block(Vector3(0,-0.5,53),Vector3(48,1,42),Color("#87966d"))
+	block(Vector3(0,-0.5,53),Vector3(48,1,44),Color("#87966d"))
 	block(Vector3(0,0.03,51),Vector3(5,0.06,40),Color("#b7a58b"))
 	# Temporary mansion courtyard greybox.
 	for side in [-1,1]:
@@ -235,9 +236,9 @@ func _ready():
 	status.position = Vector2(20,20)
 	status.add_theme_color_override("font_outline_color", Color("#20202a"))
 	status.add_theme_constant_override("outline_size", 5)
-	status.add_theme_font_size_override("font_size",22)
-	health_bar = make_meter(layer, Vector2(20, 250), Color("#b84b59"))
-	stamina_bar = make_meter(layer, Vector2(20, 280), Color("#71a991"))
+	status.add_theme_font_size_override("font_size",16)
+	health_bar = make_meter(layer, Vector2(20, 205), Color("#b84b59"))
+	stamina_bar = make_meter(layer, Vector2(20, 230), Color("#71a991"))
 	pause_panel = PanelContainer.new()
 	layer.add_child(pause_panel)
 	pause_panel.position = Vector2(420, 220)
