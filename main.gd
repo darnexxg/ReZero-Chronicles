@@ -116,11 +116,46 @@ func roof(pos: Vector3):
 	node.material_override = mat
 	add_child(node)
 	node.position = pos + Vector3.UP * 1.05
+# Stylized scenery study, not final character or environment art.
+func decor_mesh(pos: Vector3, shape: Mesh, color: Color):
+	var node := MeshInstance3D.new()
+	node.mesh = shape
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	node.material_override = material
+	add_child(node)
+	node.position = pos
+
+func decor_tree(pos: Vector3, index: int):
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.16
+	trunk.bottom_radius = 0.29
+	trunk.height = 3.2
+	trunk.radial_segments = 8
+	decor_mesh(pos + Vector3.UP * 1.6, trunk, Color("#655044"))
+	for tier in range(3):
+		var crown := SphereMesh.new()
+		crown.radial_segments = 10
+		crown.rings = 5
+		crown.radius = 1.65 - float(tier) * 0.35
+		crown.height = 2.2
+		var tint := Color("#526f49") if (index + tier) % 2 == 0 else Color("#6c8956")
+		decor_mesh(pos + Vector3.UP * (3.0 + float(tier) * 0.9), crown, tint)
+
 func _ready():
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("#a6c5df")
+	# Original procedural sky; no external art assets.
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#477db5")
+	sky_material.sky_horizon_color = Color("#d5e4ed")
+	sky_material.ground_bottom_color = Color("#7c806d")
+	sky_material.ground_horizon_color = Color("#d5e4ed")
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	e.sky = sky
+	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("#d5d8ee")
 	e.ambient_light_energy = 0.7
@@ -130,6 +165,8 @@ func _ready():
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-55,-35,0)
 	sun.shadow_enabled = true
+	sun.light_color = Color("#fff0d6")
+	sun.directional_shadow_max_distance = 55.0
 	block(Vector3(0,-0.5,0),Vector3(48,1,64),Color("#b7a58b"))
 	block(Vector3(0,-0.5,53),Vector3(48,1,44),Color("#87966d"))
 	block(Vector3(0,0.03,51),Vector3(5,0.06,40),Color("#b7a58b"))
@@ -174,6 +211,12 @@ func _ready():
 			if i % 3 == 0:
 				block(Vector3(x,1.4,z),Vector3(0.15,2.8,0.15),Color("#493b35"))
 				block(Vector3(x,2.8,z),Vector3(0.45,0.5,0.45),Color("#e8b76b"))
+	# Decorative original environment meshes, without extra physics bodies.
+	for side in [-1, 1]:
+		for i in range(12):
+			var z := 37.0 + float(i) * 7.0
+			var x := float(side) * (19.0 + sin(float(i) * 2.1) * 1.5)
+			decor_tree(Vector3(x, 0, z), i)
 	player = CharacterBody3D.new()
 	add_child(player)
 	player.position = spawn
