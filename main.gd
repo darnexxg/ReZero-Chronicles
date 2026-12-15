@@ -179,6 +179,35 @@ func trim_box(pos: Vector3, dimensions: Vector3, color: Color):
 	shape.size = dimensions
 	decor_mesh(pos, shape, color)
 
+# Original provisional market dressing; no external assets.
+func market_details():
+	for side in [-1, 1]:
+		for i in range(4):
+			var x := float(side) * 5.7
+			var z := -26.0 + float(i) * 10.0
+			var cloth := Color("#9c5055") if i % 2 == 0 else Color("#527e89")
+			block(Vector3(x, 0.48, z), Vector3(1.5, 0.96, 2.4), Color("#78563d"))
+			trim_box(Vector3(x, 1.02, z), Vector3(1.7, 0.16, 2.6), Color("#c19a65"))
+			for dz in [-1.1, 1.1]:
+				for dx in [-0.65, 0.65]:
+					trim_box(Vector3(x + dx, 1.65, z + dz), Vector3(0.09, 1.3, 0.09), Color("#594333"))
+			for stripe in range(6):
+				var tint := cloth if stripe % 2 == 0 else Color("#e6d4af")
+				trim_box(Vector3(x, 2.34, z - 1.25 + float(stripe) * 0.5), Vector3(2.1, 0.10, 0.5), tint)
+			for j in range(3):
+				var basket := CylinderMesh.new()
+				basket.top_radius = 0.23
+				basket.bottom_radius = 0.17
+				basket.height = 0.22
+				basket.radial_segments = 8
+				decor_mesh(Vector3(x, 1.21, z - 0.7 + float(j) * 0.7), basket, Color("#a47c49"))
+				var fruit := SphereMesh.new()
+				fruit.radius = 0.17
+				fruit.height = 0.26
+				fruit.radial_segments = 8
+				fruit.rings = 4
+				decor_mesh(Vector3(x, 1.36, z - 0.7 + float(j) * 0.7), fruit, Color("#b85e42") if j % 2 == 0 else Color("#80964d"))
+
 func mansion_details():
 	for side in [-1, 1]:
 		var x := float(side) * 11.42
@@ -248,6 +277,7 @@ func _ready():
 			for h in [0.4,2.5,4.8]:
 				block(Vector3(x-side*3.54,h,z),Vector3(0.12,0.16,6),Color("#70503b"))
 			block(Vector3(x-side*3.55,1.2,z),Vector3(0.1,2.4,1.3),Color("#594539"))
+	market_details()
 	paving(Vector3(0, 0.025, 0), 6.0, 60.0)
 	paving(Vector3(0, 0.085, 51), 4.5, 39.0)
 	paving(Vector3(0, 0.085, 99), 4.5, 47.0)
