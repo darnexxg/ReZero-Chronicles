@@ -172,6 +172,30 @@ func paving(center: Vector3, width: float, length: float):
 	node.material_override = mat
 	add_child(node)
 
+# Original architectural detail study, not final anime art.
+# Visual-only trim avoids adding physics bodies to existing buildings.
+func trim_box(pos: Vector3, dimensions: Vector3, color: Color):
+	var shape := BoxMesh.new()
+	shape.size = dimensions
+	decor_mesh(pos, shape, color)
+
+func mansion_details():
+	for side in [-1, 1]:
+		var x := float(side) * 11.42
+		for z in [43.0, 47.0, 51.0, 55.0, 61.0, 65.0, 69.0]:
+			trim_box(Vector3(x, 3.1, z), Vector3(0.16, 2.1, 1.55), Color("#514d59"))
+			trim_box(Vector3(x - side * 0.10, 3.1, z), Vector3(0.05, 1.8, 1.25), Color("#7796aa"))
+			trim_box(Vector3(x - side * 0.15, 3.1, z), Vector3(0.05, 1.8, 0.09), Color("#e4d9c8"))
+			trim_box(Vector3(x - side * 0.15, 3.1, z), Vector3(0.05, 0.09, 1.25), Color("#e4d9c8"))
+			trim_box(Vector3(x - side * 0.15, 2.0, z), Vector3(0.45, 0.18, 1.85), Color("#e4d9c8"))
+		for z in [49.0, 65.0]:
+			var length := 16.0 if z == 49.0 else 12.0
+			trim_box(Vector3(x, 4.8, z), Vector3(0.45, 0.28, length), Color("#e4d9c8"))
+			trim_box(Vector3(x, 0.35, z), Vector3(0.25, 0.45, length), Color("#77717a"))
+			var top := BoxMesh.new()
+			top.size = Vector3(5.5, 0.35, length + 0.5)
+			decor_mesh(Vector3(side * 14.0, 5.15, z), top, Color("#4d596b"))
+
 func _ready():
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -205,6 +229,7 @@ func _ready():
 		block(Vector3(side*14,2.5,65),Vector3(5,5,12),Color("#c7c1b8"))
 	for side in [-1,1]:
 		block(Vector3(side*10,3,76),Vector3(8,6,5),Color("#b7b0a7"))
+	mansion_details()
 	# Provisional traversal layout for the road and Sanctuary.
 	block(Vector3(0,-0.5,99),Vector3(48,1,50),Color("#87966d"))
 	block(Vector3(0,0.03,99),Vector3(5,0.06,48),Color("#b7a58b"))
