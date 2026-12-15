@@ -143,6 +143,35 @@ func decor_tree(pos: Vector3, index: int):
 		var tint := Color("#526f49") if (index + tier) % 2 == 0 else Color("#6c8956")
 		decor_mesh(pos + Vector3.UP * (3.0 + float(tier) * 0.9), crown, tint)
 
+# Original procedural paving and facade study; not final licensed anime art.
+func paving(center: Vector3, width: float, length: float):
+	var tile := BoxMesh.new()
+	tile.size = Vector3(0.46, 0.035, 0.70)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = tile
+	var cols := int(width / 0.50)
+	var rows := int(length / 0.74)
+	batch.instance_count = cols * rows
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 420
+	for row in range(rows):
+		for col in range(cols):
+			var idx := row * cols + col
+			var p := center + Vector3((col - (cols - 1) * 0.5) * 0.50, 0.0, (row - (rows - 1) * 0.5) * 0.74)
+			batch.set_instance_transform(idx, Transform3D(Basis.IDENTITY, p))
+			var shade := rng.randf_range(0.78, 1.0)
+			batch.set_instance_color(idx, Color(shade, shade, shade))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color("#b6a38c")
+	mat.roughness = 1.0
+	node.material_override = mat
+	add_child(node)
+
 func _ready():
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
@@ -194,6 +223,9 @@ func _ready():
 			for h in [0.4,2.5,4.8]:
 				block(Vector3(x-side*3.54,h,z),Vector3(0.12,0.16,6),Color("#70503b"))
 			block(Vector3(x-side*3.55,1.2,z),Vector3(0.1,2.4,1.3),Color("#594539"))
+	paving(Vector3(0, 0.025, 0), 6.0, 60.0)
+	paving(Vector3(0, 0.085, 51), 4.5, 39.0)
+	paving(Vector3(0, 0.085, 99), 4.5, 47.0)
 	for i in range(targets.size()):
 		var marker := Label3D.new()
 		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín", "Salida de Lugunica", "Mansión · Rem", "Jardín · Ram", "Bosque · investigación", "Camino · Emilia", "Santuario · Garfiel", "Santuario · entrada de la tumba"][i]
