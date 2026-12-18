@@ -42,21 +42,68 @@ var threat_visual: MeshInstance3D
 var threat_material: StandardMaterial3D
 var checkpoint_positions: Array[Vector3] = [Vector3(0,1,8), Vector3(0,1,-5), Vector3(0,1,-16), Vector3(0,1,8), Vector3(0,1,39), Vector3(0,1,44), Vector3(0,1,58), Vector3(0,1,44), Vector3(0,1,84), Vector3(0,1,102), Vector3(0,1,118), Vector3(0,1,118), Vector3(0,1,102), Vector3(0,1,118)]
 var save_path := "user://chronicles.save"
+# Save transaction: validate a temporary file before replacing the checkpoint.
+# Keep the last valid checkpoint as a fallback; legacy dictionaries remain readable.
+func read_checkpoint(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var data = file.get_var(false)
+	file.close()
+	if not data is Dictionary:
+		return {}
+	for key in ["memories", "objective", "helped", "route", "forest_memory"]:
+		if not data.has(key):
+			return {}
+	if typeof(data["memories"]) != TYPE_INT or typeof(data["objective"]) != TYPE_INT:
+		return {}
+	if typeof(data["helped"]) != TYPE_BOOL or typeof(data["forest_memory"]) != TYPE_BOOL:
+		return {}
+	if typeof(data["route"]) != TYPE_STRING:
+		return {}
+	if data["route"] not in ["canon", "IF: huida", "IF: soledad"]:
+		return {}
+	if data["memories"] < 0 or data["objective"] < 0 or data["objective"] >= checkpoint_positions.size():
+		return {}
+	return data
+
 func save_progress():
-	var file := FileAccess.open(save_path, FileAccess.WRITE)
-	if file:
-		file.store_var({"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory})
+	var temporary := save_path + ".tmp"
+	var backup := save_path + ".bak"
+	var data := {"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory}
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		push_warning("No se pudo abrir el guardado temporal.")
+		return
+	file.store_var(data, false)
+	file.flush()
+	file.close()
+	if read_checkpoint(temporary) != data:
+		push_warning("Guardado temporal inválido; se conserva el anterior.")
+		return
+	if not read_checkpoint(save_path).is_empty():
+		if DirAccess.rename_absolute(save_path, backup) != OK:
+			push_warning("No se pudo conservar la copia del guardado.")
+			return
+	if DirAccess.rename_absolute(temporary, save_path) != OK:
+		push_warning("No se pudo publicar el guardado; se conserva la copia.")
+
 func load_progress():
-	if not FileAccess.file_exists(save_path): return
-	var file := FileAccess.open(save_path, FileAccess.READ)
-	if not file: return
-	var data = file.get_var()
-	if data is Dictionary:
-		memories = maxi(0, int(data.get("memories", 0)))
-		objective = clampi(int(data.get("objective", 0)), 0, checkpoint_positions.size() - 1)
-		helped = bool(data.get("helped", false))
-		route = str(data.get("route", "canon"))
-		forest_memory = bool(data.get("forest_memory", false))
+	var data := read_checkpoint(save_path)
+	if data.is_empty():
+		data = read_checkpoint(save_path + ".bak")
+	if data.is_empty():
+		data = read_checkpoint(save_path + ".tmp")
+	if data.is_empty():
+		return
+	memories = data["memories"]
+	objective = data["objective"]
+	helped = data["helped"]
+	route = data["route"]
+	forest_memory = data["forest_memory"]
+
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
