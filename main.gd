@@ -37,7 +37,7 @@ var recovery_delay := 0.0
 var enemy_heading := Vector3.ZERO
 var threat_visual: MeshInstance3D
 var threat_material: StandardMaterial3D
-var checkpoint_positions: Array[Vector3] = [Vector3(0,1,8), Vector3(0,1,-5), Vector3(0,1,-16), Vector3(0,1,8), Vector3(0,1,39), Vector3(0,1,44), Vector3(0,1,58), Vector3(0,1,44), Vector3(0,1,84), Vector3(0,1,102), Vector3(0,1,118)]
+var checkpoint_positions: Array[Vector3] = [Vector3(0,1,8), Vector3(0,1,-5), Vector3(0,1,-16), Vector3(0,1,8), Vector3(0,1,39), Vector3(0,1,44), Vector3(0,1,58), Vector3(0,1,44), Vector3(0,1,84), Vector3(0,1,102), Vector3(0,1,118), Vector3(0,1,118), Vector3(0,1,102), Vector3(0,1,118)]
 var save_path := "user://chronicles.save"
 func save_progress():
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
@@ -88,7 +88,7 @@ func start_pursuit():
 	threat_label.text = "ELSA · amenaza provisional"
 	hint = "Elsa te persigue. Corre, esquiva y busca la salida."
 
-var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23),Vector3(0,0,26),Vector3(0,0,44),Vector3(-7,0,58),Vector3(7,0,69), Vector3(0,0,72), Vector3(0,0,91), Vector3(0,0,112)]
+var targets: Array[Vector3] = [Vector3(-6,0,-5),Vector3(7,0,-13),Vector3(0,0,-23),Vector3(0,0,26),Vector3(0,0,44),Vector3(-7,0,58),Vector3(7,0,69), Vector3(0,0,72), Vector3(0,0,91), Vector3(0,0,112), Vector3(-5,0,118), Vector3(5,0,102), Vector3(0,0,112)]
 func block(pos: Vector3, dimensions: Vector3, color: Color):
 	var body := StaticBody3D.new()
 	add_child(body)
@@ -241,6 +241,15 @@ func _ready():
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("#d5d8ee")
 	e.ambient_light_energy = 0.7
+	# Depth fog and color grading use GL Compatibility, not volumetric fog.
+	e.fog_enabled = true
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_light_color = Color("#c4d2df")
+	e.fog_depth_begin = 28.0
+	e.fog_depth_end = 100.0
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.08
+	e.adjustment_contrast = 1.05
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -283,7 +292,7 @@ func _ready():
 	paving(Vector3(0, 0.085, 99), 4.5, 47.0)
 	for i in range(targets.size()):
 		var marker := Label3D.new()
-		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín", "Salida de Lugunica", "Mansión · Rem", "Jardín · Ram", "Bosque · investigación", "Camino · Emilia", "Santuario · Garfiel", "Santuario · entrada de la tumba"][i]
+		marker.text = ["Mercado · Emilia", "Guardia · Reinhard", "Casa de botín", "Salida de Lugunica", "Mansión · Rem", "Jardín · Ram", "Bosque · investigación", "Camino · Emilia", "Santuario · Garfiel", "Santuario · entrada de la tumba", "Prueba · recuerdo", "Santuario · Emilia", "Prueba · decisión"][i]
 		marker.position = targets[i] + Vector3.UP * 2.5
 		marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		marker.font_size = 48
@@ -355,7 +364,7 @@ func _ready():
 	pursuer.collision_layer = 0
 	load_progress()
 	player.position = checkpoint_positions[objective]
-	if route.begins_with("IF:"): player.position = spawn
+	if route == "IF: huida": player.position = spawn
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -426,7 +435,7 @@ func reset_story():
 	toggle_pause()
 
 func update_status():
-	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Ve a la salida de Lugunica.","Habla con Rem en el patio.","Busca a Ram en el jardín.","Investiga el lindero del bosque.","Reúnete con Emilia en la salida norte del patio.","Cruza el camino y habla con Garfiel.","Investiga la entrada de la tumba.","Fin del recorrido provisional del Santuario."]
+	var lines := ["Busca a Emilia en el mercado (-6, -5).","Busca ayuda de Reinhard (7, -13).","Investiga la casa de botín (0, -23).","Ve a la salida de Lugunica.","Habla con Rem en el patio.","Busca a Ram en el jardín.","Investiga el lindero del bosque.","Reúnete con Emilia en la salida norte del patio.","Cruza el camino y habla con Garfiel.","Investiga la entrada de la tumba.","Entra en la prueba del recuerdo.", "Busca a Emilia y comparte lo aprendido.", "Regresa a la tumba y toma una decisión.", "Fin del capítulo provisional del Santuario."]
 	status.text = "RE:ZERO | Crónicas del retorno — prototipo técnico\n" + lines[objective] + "\nWASD: mover | Ratón: cámara | E: interactuar | Esc: pausa\nRecuerdos: " + str(memories) + " | Ruta: " + route + "\n" + hint
 func _unhandled_input(event):
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -437,6 +446,11 @@ func _unhandled_input(event):
 			toggle_pause()
 			return
 		if paused: return
+		if event.keycode == KEY_F and objective == 12 and not danger and route == "canon" and player.position.distance_to(targets[12]) < 3.0:
+			route = "IF: soledad"
+			objective = 13
+			save_progress()
+			return
 		if event.keycode == KEY_E and not danger and objective < targets.size() and not route.begins_with("IF:"):
 			var target := targets[objective]
 			if Vector2(player.position.x-target.x,player.position.z-target.z).length() < 3:
@@ -496,7 +510,22 @@ func _unhandled_input(event):
 					objective = 10
 					dialogue = "Subaru: No puedo resolver esto solo. Primero debo comprender las reglas de este lugar."
 					dialogue_timer = 8.0
-					hint = "Llegada al Santuario completada; pruebas de la tumba pendientes."
+					hint = "La prueba comienza al oeste de la tumba."
+				elif objective == 10:
+					objective = 11
+					dialogue = "Subaru: No puedo cambiar mi pasado, pero sí lo que haga a partir de ahora."
+					dialogue_timer = 9.0
+					hint = "Comparte tu descubrimiento con Emilia."
+				elif objective == 11:
+					objective = 12
+					dialogue = "Emilia: No necesito que decidas por mí. Necesito que confíes en que puedo intentarlo."
+					dialogue_timer = 9.0
+					hint = "E: confiar en Emilia. F: asumir la prueba solo (ruta IF)."
+				elif objective == 12:
+					objective = 13
+					dialogue = "Subaru: Esta vez no voy a cargar con todo yo solo."
+					dialogue_timer = 9.0
+					hint = "Capítulo provisional completado: elegiste cooperar."
 				save_progress()
 				update_status()
 	if event is InputEventMouseButton and event.pressed and not paused:
@@ -614,7 +643,7 @@ func _physics_process(delta):
 	for i in range(markers.size()):
 		markers[i].visible = i == objective and not route.begins_with("IF:")
 	update_status()
-	if route.begins_with("IF:"): status.text = "RE:ZERO | Final alternativo: huida\nReinicia la historia desde el menú de pausa."
+	if route.begins_with("IF:"): status.text = "RE:ZERO | Final alternativo: " + route.trim_prefix("IF: ") + "\nReinicia la historia desde el menú de pausa."
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
 	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar"
 	if dialogue_timer > 0.0:
