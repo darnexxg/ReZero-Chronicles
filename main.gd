@@ -3,6 +3,9 @@ var player: CharacterBody3D
 var camera: Camera3D
 var yaw := 0.0
 var pitch := -0.2
+# Reusable camera collision volume; retract immediately, extend smoothly.
+var camera_probe := SphereShape3D.new()
+var camera_fraction := 1.0
 var status: Label
 var health_bar: ProgressBar
 var stamina_bar: ProgressBar
@@ -72,6 +75,7 @@ func return_by_death():
 	stamina = 100.0
 	player.position = checkpoint_positions[objective]
 	player.velocity = Vector3.ZERO
+	camera_fraction = 0.0
 	hint = "Recuerdo: vuelve a investigar la barrera del Santuario." if sanctuary_checkpoint else ("Recuerdo: el bosque es peligroso. Advierte a Rem." if mansion_checkpoint else "Recuerdo: Elsa es demasiado fuerte. Busca a Reinhard.")
 	dialogue = "Subaru: He vuelto... pero recuerdo todo."
 	dialogue_timer = 7.0
@@ -368,6 +372,8 @@ func _ready():
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
+	camera.near = 0.08
+	camera_probe.radius = 0.28
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	status = Label.new()
@@ -656,8 +662,23 @@ func _physics_process(delta):
 	var offset := Vector3(0,0,5).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,yaw)
 	var origin := player.position + Vector3.UP * 0.7
 	var desired := player.position + Vector3.UP * 1.6 + offset
-	var query := PhysicsRayQueryParameters3D.create(origin, desired)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	camera.position = desired if hit.is_empty() else hit.position.lerp(origin, 0.08)
-	camera.look_at(player.position + Vector3.UP*0.7)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = camera_probe
+	query.transform = Transform3D(Basis.IDENTITY, origin)
+	query.motion = desired - origin
+	query.collision_mask = 1
+	query.exclude = [player.get_rid(), pursuer.get_rid()]
+	var space := get_world_3d().direct_space_state
+	var fractions := space.cast_motion(query)
+	var safe_fraction := fractions[0] if fractions.size() == 2 else 0.0
+	# A ray also catches walls overlapping the initial sphere.
+	var ray := PhysicsRayQueryParameters3D.create(origin, desired, 1, query.exclude)
+	ray.hit_from_inside = true
+	var hit := space.intersect_ray(ray)
+	if not hit.is_empty():
+		safe_fraction = minf(safe_fraction, origin.distance_to(hit.position) / origin.distance_to(desired))
+	var target_fraction := clampf(safe_fraction - 0.015, 0.0, 1.0) if safe_fraction < 1.0 else 1.0
+	camera_fraction = minf(target_fraction, move_toward(camera_fraction, target_fraction, delta * 2.5))
+	camera.position = origin.lerp(desired, camera_fraction)
+	if camera.position.distance_squared_to(origin) > 0.0001:
+		camera.look_at(origin)
