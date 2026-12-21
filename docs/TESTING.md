@@ -109,3 +109,10 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - El contraataque consume 20 puntos de resistencia, termina la ventana de aturdimiento y retrasa el siguiente ataque enemigo 1 s; no añade daño ni recursos sin animación/telemetría de impacto.
 - Fuera de alcance, sin aturdimiento, sin persecución activa o con menos de 20 puntos de resistencia, la acción falla sin consumir resistencia.
 - La prueba automatizada cubre alcance inválido, ejecución correcta, coste exacto y rechazo por resistencia insuficiente.
+
+
+## Recuperación de resistencia durante la guardia
+
+- Mantener la guardia reduce la regeneración pasiva de resistencia a 4 puntos por segundo, frente a 12 al moverse sin guardia y 22 al permanecer quieto.
+- La guardia sigue consumiendo 18 puntos al bloquear un impacto; la regeneración lenta evita que mantener la postura recupere rápidamente el coste mientras se permanece protegido.
+- La prueba automatizada valida las tres tasas para conservar el intercambio entre defensa, movilidad y recuperación.
