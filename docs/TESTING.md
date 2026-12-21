@@ -101,3 +101,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Durante esa ventana el enemigo no persigue ni inicia otro ataque; el indicador de amenaza cambia a cian para comunicar la apertura.
 - El aturdimiento se actualiza con tiempo positivo finito y llega a cero sin valores negativos. Se reinicia al comenzar una persecución nueva.
 - La suite automatizada comprueba la duración inicial, el avance temporal, el rechazo de deltas no finitos y el fin exacto de la ventana.
+
+
+## Contraataque durante aturdimiento
+
+- Durante el aturdimiento de 1,25 s tras una esquiva precisa, pulsa **F** a una distancia máxima de 3 m para ejecutar un contraataque de separación.
+- El contraataque consume 20 puntos de resistencia, termina la ventana de aturdimiento y retrasa el siguiente ataque enemigo 1 s; no añade daño ni recursos sin animación/telemetría de impacto.
+- Fuera de alcance, sin aturdimiento, sin persecución activa o con menos de 20 puntos de resistencia, la acción falla sin consumir resistencia.
+- La prueba automatizada cubre alcance inválido, ejecución correcta, coste exacto y rechazo por resistencia insuficiente.
