@@ -104,6 +104,19 @@ func _initialize() -> void:
 	game.dodge_time = 0.0
 	assert(game.resolve_incoming_attack(1.8))
 	assert(is_equal_approx(game.health, 46.0))
+	# Guard trades stamina for reduced damage; an exhausted guard cannot absorb a hit.
+	game.health = 80.0
+	game.stamina = 30.0
+	game.guarding = true
+	assert(game.resolve_incoming_attack(1.8))
+	assert(is_equal_approx(game.health, 70.0))
+	assert(is_equal_approx(game.stamina, 12.0))
+	game.health = 80.0
+	game.stamina = 10.0
+	assert(game.resolve_incoming_attack(1.8))
+	assert(is_equal_approx(game.health, 46.0))
+	assert(is_equal_approx(game.stamina, 10.0))
+	game.guarding = false
 	# Out-of-range and invalid distances cannot deal damage or grant stamina.
 	game.stamina = 48.0
 	assert(not game.resolve_incoming_attack(3.0))
