@@ -38,6 +38,7 @@ var safe_time := 0.0
 var attack_clock := 0.0
 var attack_windup := false
 var last_attack_hit := false
+var enemy_stagger_time := 0.0
 var forest_memory := false
 var threat_label: Label3D
 var dodge_time := 0.0
@@ -205,11 +206,18 @@ func stamina_movement_multiplier() -> float:
 
 # A correctly timed dodge rewards a brief recovery opportunity.
 # Only a close-range strike can trigger the reward; distant attacks do nothing.
+func advance_enemy_stagger(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	enemy_stagger_time = maxf(0.0, enemy_stagger_time - delta)
+
 func resolve_incoming_attack(distance: float) -> bool:
 	if not is_finite(distance) or distance < 0.0 or distance >= 2.4:
 		return false
 	if dodge_time > 0.0:
 		recover_stamina(8.0)
+		enemy_stagger_time = 1.25
+		attack_windup = false
 		recovery_delay = 0.0
 		hint = "Esquiva precisa: recuperaste 8 puntos de resistencia. ¡Aprovecha la apertura!"
 		return false
@@ -252,6 +260,7 @@ func start_pursuit():
 	safe_time = 0.0
 	attack_clock = 0.0
 	attack_windup = false
+	enemy_stagger_time = 0.0
 	pursuer.position = targets[2] + Vector3(0, 1, -2)
 	pursuer.show()
 	pursuer.collision_layer = 2
@@ -753,13 +762,17 @@ func _physics_process(delta):
 		direction = dodge_direction
 		speed = 11.0
 	if danger:
-		threat_material.albedo_color = Color("#ff9b42") if attack_windup else Color("#783d52")
+		advance_enemy_stagger(delta)
+		threat_material.albedo_color = Color("#6fc5d5") if enemy_stagger_time > 0.0 else (Color("#ff9b42") if attack_windup else Color("#783d52"))
 		pursuit_time += delta
 		var diff := player.position - pursuer.position
 		diff.y = 0.0
 		var distance := diff.length()
 		attack_clock = maxf(0.0, attack_clock - delta)
-		if attack_windup:
+		if enemy_stagger_time > 0.0:
+			attack_windup = false
+			pursuer.velocity = Vector3.ZERO
+		elif attack_windup:
 			pursuer.velocity = Vector3.ZERO
 			if attack_clock <= 0.0:
 				attack_windup = false
