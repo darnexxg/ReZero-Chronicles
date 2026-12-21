@@ -148,6 +148,24 @@ func advance_survival(delta: float, sprinting: bool, moving: bool) -> void:
 	if hydration <= 0.0:
 		health = maxf(0.0, health - delta * 2.0)
 
+# Survival pressure affects traversal before it becomes lethal.
+# Values are clamped so low needs remain challenging but never freeze movement.
+func survival_movement_multiplier() -> float:
+	var multiplier := 1.0
+	if hunger <= 15.0:
+		multiplier *= 0.85
+	if hydration <= 15.0:
+		multiplier *= 0.72
+	return multiplier
+
+func sprint_stamina_cost_multiplier() -> float:
+	var multiplier := 1.0
+	if hunger <= 15.0:
+		multiplier *= 1.2
+	if hydration <= 15.0:
+		multiplier *= 1.35
+	return multiplier
+
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
@@ -656,7 +674,7 @@ func _physics_process(delta):
 	if stamina <= 1.0: sprint_locked = true
 	if stamina >= 25.0: sprint_locked = false
 	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and direction.length() > 0.1
-	var speed := 8.0 if sprint else 4.5
+	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier()
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_time = maxf(0.0, dodge_time - delta)
 	var dodge_pressed := Input.is_physical_key_pressed(KEY_ALT)
@@ -742,7 +760,7 @@ func _physics_process(delta):
 		if danger and health <= 0.0:
 			return_by_death()
 	if sprint and dodge_time <= 0.0:
-		stamina = maxf(0.0, stamina - 25.0 * delta)
+		stamina = maxf(0.0, stamina - 25.0 * sprint_stamina_cost_multiplier() * delta)
 		recovery_delay = 0.8
 	else:
 		recovery_delay = maxf(0.0, recovery_delay - delta)
