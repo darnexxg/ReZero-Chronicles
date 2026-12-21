@@ -29,6 +29,22 @@ func _initialize() -> void:
 	game.advance_survival(10.0, true, true)
 	assert(game.hunger < before_hunger and game.hydration < before_hydration)
 
+	# Safe-haven recovery restores condition and provides bounded emergency supplies.
+	game.health = 65.0
+	game.stamina = 12.0
+	game.hunger = 40.0
+	game.hydration = 35.0
+	game.ration_count = 4
+	game.water_count = 5
+	game.rest_at_safe_haven()
+	assert(is_equal_approx(game.health, 85.0))
+	assert(is_equal_approx(game.stamina, 100.0))
+	assert(is_equal_approx(game.hunger, 65.0))
+	assert(is_equal_approx(game.hydration, 65.0))
+	assert(game.ration_count == 5 and game.water_count == 5)
+	game.rest_at_safe_haven()
+	assert(game.health == 100.0 and game.ration_count == 5 and game.water_count == 5)
+
 	# Critical hunger and dehydration should slow travel and make sprinting costly.
 	game.hunger = 15.0
 	game.hydration = 100.0
