@@ -235,6 +235,12 @@ func stamina_recovery_rate(moving: bool, is_guarding: bool) -> float:
 		return 4.0
 	return 22.0 if not moving else 12.0
 
+# Jump is edge-triggered: holding the key through landing cannot auto-hop.
+func consume_jump_press(is_down: bool) -> bool:
+	var pressed := is_down and not jump_key_held
+	jump_key_held = is_down
+	return pressed
+
 # A correctly timed dodge rewards a brief recovery opportunity.
 # Only a close-range strike can trigger the reward; distant attacks do nothing.
 func advance_enemy_stagger(delta: float) -> void:
@@ -898,9 +904,7 @@ func _physics_process(delta):
 	var horizontal := steer_horizontal_velocity(Vector3(player.velocity.x, 0.0, player.velocity.z), desired_horizontal, delta, player.is_on_floor(), steering)
 	player.velocity.x = horizontal.x
 	player.velocity.z = horizontal.z
-	var jump_down := Input.is_physical_key_pressed(KEY_SPACE)
-	var jump_pressed := jump_down and not jump_key_held
-	jump_key_held = jump_down
+	var jump_pressed := consume_jump_press(Input.is_physical_key_pressed(KEY_SPACE))
 	if player.is_on_floor() and jump_pressed and consume_stamina(12.0):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
