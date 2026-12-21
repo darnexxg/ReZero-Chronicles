@@ -202,6 +202,20 @@ func recover_stamina(amount: float) -> void:
 func stamina_movement_multiplier() -> float:
 	return 0.75 if stamina <= 10.0 else 1.0
 
+# A correctly timed dodge rewards a brief recovery opportunity.
+# Only a close-range strike can trigger the reward; distant attacks do nothing.
+func resolve_incoming_attack(distance: float) -> bool:
+	if not is_finite(distance) or distance < 0.0 or distance >= 2.4:
+		return false
+	if dodge_time > 0.0:
+		recover_stamina(8.0)
+		recovery_delay = 0.0
+		hint = "Esquiva precisa: recuperaste 8 puntos de resistencia. ¡Aprovecha la apertura!"
+		return false
+	health = maxf(0.0, health - 34.0)
+	hint = "La bestia te alcanzó." if objective == 6 else "Elsa te alcanzó. Aprovecha su recuperación."
+	return true
+
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
@@ -743,12 +757,7 @@ func _physics_process(delta):
 			if attack_clock <= 0.0:
 				attack_windup = false
 				attack_clock = 1.15
-				last_attack_hit = distance < 2.4 and dodge_time <= 0.0
-				if last_attack_hit:
-					health = maxf(0.0, health - 34.0)
-					hint = "La bestia te alcanzó." if objective == 6 else "Elsa te alcanzó. Aprovecha su recuperación."
-				else:
-					hint = "Ataque evitado. Mantén la distancia."
+				last_attack_hit = resolve_incoming_attack(distance)
 		elif distance < 2.0 and attack_clock <= 0.0:
 			attack_windup = true
 			attack_clock = 0.65

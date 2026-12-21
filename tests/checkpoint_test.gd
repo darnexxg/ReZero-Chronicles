@@ -92,6 +92,25 @@ func _initialize() -> void:
 	game.recover_stamina(200.0)
 	assert(is_equal_approx(game.stamina, 100.0))
 
+	# A close, timed dodge avoids damage and grants a small stamina counter-reward.
+	game.health = 80.0
+	game.stamina = 40.0
+	game.dodge_time = 0.12
+	assert(not game.resolve_incoming_attack(1.8))
+	assert(is_equal_approx(game.health, 80.0))
+	assert(is_equal_approx(game.stamina, 48.0))
+	assert(game.recovery_delay == 0.0)
+	# Without an active dodge, a close hit deals the established damage.
+	game.dodge_time = 0.0
+	assert(game.resolve_incoming_attack(1.8))
+	assert(is_equal_approx(game.health, 46.0))
+	# Out-of-range and invalid distances cannot deal damage or grant stamina.
+	game.stamina = 48.0
+	assert(not game.resolve_incoming_attack(3.0))
+	assert(not game.resolve_incoming_attack(INF))
+	assert(is_equal_approx(game.health, 46.0))
+	assert(is_equal_approx(game.stamina, 48.0))
+
 	game.objective = 3
 	game.hunger = 70.0
 	game.hydration = 80.0

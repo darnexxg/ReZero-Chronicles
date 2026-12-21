@@ -76,3 +76,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Correr consume resistencia según las penalizaciones de hambre e hidratación; la recuperación se centraliza y queda limitada a 100 puntos.
 - Con resistencia igual o inferior al 10 %, el desplazamiento se reduce al 75 % hasta recuperarse por encima del umbral.
 - Los métodos de consumo y recuperación rechazan cantidades no finitas, cero o negativas. Las pruebas cubren consumo exacto, intento de sobregiro, agotamiento, recuperación, límite superior y entradas inválidas.
+
+## Esquiva precisa y ventana de contraataque
+
+- Si Subaru mantiene una esquiva activa cuando conecta un golpe cercano (menos de 2,4 m), evita el daño y recupera 8 puntos de resistencia.
+- La esquiva precisa elimina el retraso de recuperación de resistencia para permitir aprovechar la apertura y escapar; no causa daño directo al enemigo.
+- Si no hay esquiva activa, el golpe cercano conserva el daño de 34 puntos. Los golpes fuera de alcance no dañan ni conceden recompensa.
+- La resolución se concentra en `resolve_incoming_attack` para probarla sin iniciar una escena gráfica.
+- Las pruebas cubren esquiva precisa, golpe recibido, distancia fuera de alcance y distancia no finita.
