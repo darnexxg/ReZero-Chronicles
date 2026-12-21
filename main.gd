@@ -186,6 +186,22 @@ func sprint_stamina_cost_multiplier() -> float:
 		multiplier *= 1.35
 	return multiplier
 
+# Stamina actions share one validated budget so dodges and jumps cannot overdraw it.
+func consume_stamina(amount: float) -> bool:
+	if not is_finite(amount) or amount <= 0.0 or stamina < amount:
+		return false
+	stamina = maxf(0.0, stamina - amount)
+	return true
+
+func recover_stamina(amount: float) -> void:
+	if not is_finite(amount) or amount <= 0.0:
+		return
+	stamina = minf(100.0, stamina + amount)
+
+# Exhaustion affects traversal without making the player immobile.
+func stamina_movement_multiplier() -> float:
+	return 0.75 if stamina <= 10.0 else 1.0
+
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
@@ -698,7 +714,7 @@ func _physics_process(delta):
 	if stamina <= 1.0: sprint_locked = true
 	if stamina >= 25.0: sprint_locked = false
 	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and direction.length() > 0.1
-	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier()
+	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier() * stamina_movement_multiplier()
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_time = maxf(0.0, dodge_time - delta)
 	var dodge_pressed := Input.is_physical_key_pressed(KEY_ALT)
@@ -706,8 +722,11 @@ func _physics_process(delta):
 		dodge_time = 0.24
 		dodge_cooldown = 0.8
 		dodge_direction = direction
-		stamina -= 25.0
-		recovery_delay = 0.8
+		if not consume_stamina(25.0):
+			dodge_time = 0.0
+			dodge_cooldown = 0.0
+		else:
+			recovery_delay = 0.8
 	dodge_held = dodge_pressed
 	if dodge_time > 0.0:
 		direction = dodge_direction
@@ -784,15 +803,15 @@ func _physics_process(delta):
 		if danger and health <= 0.0:
 			return_by_death()
 	if sprint and dodge_time <= 0.0:
-		stamina = maxf(0.0, stamina - 25.0 * sprint_stamina_cost_multiplier() * delta)
+		consume_stamina(25.0 * sprint_stamina_cost_multiplier() * delta)
 		recovery_delay = 0.8
 	else:
 		recovery_delay = maxf(0.0, recovery_delay - delta)
 		if recovery_delay <= 0.0 and dodge_time <= 0.0:
-			stamina = minf(100.0, stamina + (22.0 if direction.is_zero_approx() else 12.0) * delta)
+			recover_stamina((22.0 if direction.is_zero_approx() else 12.0) * delta)
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
-	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
+	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE) and consume_stamina(12.0):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
 		markers[i].visible = i == objective and not route.begins_with("IF:")
