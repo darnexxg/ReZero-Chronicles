@@ -124,3 +124,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - La preparación consume ambos suministros en una sola operación y restaura 20 de salud, 18 de hambre y 22 de hidratación, con topes de 100.
 - No se permite preparar el tratamiento durante una persecución, con salud completa o sin cualquiera de los dos suministros. Las comprobaciones ocurren antes de modificar inventario para evitar consumos parciales.
 - Las pruebas cubren preparación correcta, coste exacto, falta de agua, bloqueo durante peligro y salud completa.
+
+## Control de movimiento en tercera persona
+
+- El desplazamiento horizontal usa aceleración y frenado progresivos en vez de fijar instantáneamente la velocidad, conservando la velocidad vertical de salto/gravedad.
+- La aceleración en suelo es de 28 unidades/s²; al soltar dirección, el frenado es de 32 unidades/s². En el aire, el control direccional se limita a 10 unidades/s² y la fricción aérea a 2,5 unidades/s².
+- La esquiva usa una aceleración de 60 unidades/s² para conservar una respuesta rápida sin un cambio instantáneo de velocidad.
+- steer_horizontal_velocity es una función pura y validada: ignora deltas no finitos/no positivos y elimina el componente vertical de la entrada horizontal.
+- La suite comprueba aceleración, frenado, control aéreo, respuesta de esquiva y delta inválido. El workflow ejecuta estas pruebas antes del smoke test GL Compatibility y la exportación Windows.
