@@ -229,6 +229,18 @@ func resolve_incoming_attack(distance: float) -> bool:
 	hint = "La bestia te alcanzó." if objective == 6 else "Elsa te alcanzó. Aprovecha su recuperación."
 	return true
 
+# Spend the stagger window on a close-range counter; never damage from afar.
+func resolve_stagger_counter(distance: float) -> bool:
+	if not is_finite(distance) or distance < 0.0 or distance > 3.0:
+		return false
+	if enemy_stagger_time <= 0.0 or not danger or not consume_stamina(20.0):
+		return false
+	enemy_stagger_time = 0.0
+	attack_windup = false
+	attack_clock = 1.0
+	hint = "Contraataque: aprovechaste la apertura y ganaste distancia."
+	return true
+
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
@@ -640,6 +652,12 @@ func _unhandled_input(event):
 		if event.keycode == KEY_R:
 			if drink_water(): hint = "Bebiste agua. La hidratación se ha recuperado."
 			else: hint = "No tienes agua o no la necesitas ahora."
+			return
+		if event.keycode == KEY_F and danger and enemy_stagger_time > 0.0:
+			var counter_distance := player.position.distance_to(pursuer.position)
+			if resolve_stagger_counter(counter_distance):
+				var retreat := (pursuer.position - player.position).normalized()
+				pursuer.position += retreat * 2.0
 			return
 		if event.keycode == KEY_F and objective == 12 and not danger and route == "canon" and player.position.distance_to(targets[12]) < 3.0:
 			route = "IF: soledad"
