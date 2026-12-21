@@ -116,3 +116,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Mantener la guardia reduce la regeneración pasiva de resistencia a 4 puntos por segundo, frente a 12 al moverse sin guardia y 22 al permanecer quieto.
 - La guardia sigue consumiendo 18 puntos al bloquear un impacto; la regeneración lenta evita que mantener la postura recupere rápidamente el coste mientras se permanece protegido.
 - La prueba automatizada valida las tres tasas para conservar el intercambio entre defensa, movilidad y recuperación.
+
+
+## Tratamiento de campo y economía de provisiones
+
+- La tecla **T** permite preparar un tratamiento fuera de combate si Subaru tiene menos de 100 puntos de salud y al menos una ración y una unidad de agua.
+- La preparación consume ambos suministros en una sola operación y restaura 20 de salud, 18 de hambre y 22 de hidratación, con topes de 100.
+- No se permite preparar el tratamiento durante una persecución, con salud completa o sin cualquiera de los dos suministros. Las comprobaciones ocurren antes de modificar inventario para evitar consumos parciales.
+- Las pruebas cubren preparación correcta, coste exacto, falta de agua, bloqueo durante peligro y salud completa.
