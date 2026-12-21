@@ -73,6 +73,25 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.survival_movement_multiplier(), 1.0))
 	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.0))
 
+	# Shared stamina budget: dodge/jump costs, exhaustion penalty and safe recovery.
+	game.stamina = 30.0
+	assert(game.consume_stamina(12.0))
+	assert(is_equal_approx(game.stamina, 18.0))
+	assert(game.consume_stamina(18.0))
+	assert(is_equal_approx(game.stamina, 0.0))
+	assert(not game.consume_stamina(1.0))
+	assert(not game.consume_stamina(-5.0))
+	assert(not game.consume_stamina(INF))
+	assert(is_equal_approx(game.stamina_movement_multiplier(), 0.75))
+	game.recover_stamina(20.0)
+	assert(is_equal_approx(game.stamina, 20.0))
+	assert(is_equal_approx(game.stamina_movement_multiplier(), 1.0))
+	game.recover_stamina(INF)
+	game.recover_stamina(-10.0)
+	assert(is_equal_approx(game.stamina, 20.0))
+	game.recover_stamina(200.0)
+	assert(is_equal_approx(game.stamina, 100.0))
+
 	game.objective = 3
 	game.hunger = 70.0
 	game.hydration = 80.0
