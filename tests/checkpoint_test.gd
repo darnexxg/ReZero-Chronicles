@@ -24,8 +24,8 @@ func _initialize() -> void:
 	assert(game.ration_count == 0 and game.hunger > 63.0)
 	assert(game.drink_water())
 	assert(game.water_count == 1 and game.hydration > 47.0)
-	var before_hunger := game.hunger
-	var before_hydration := game.hydration
+	var before_hunger: float = game.hunger
+	var before_hydration: float = game.hydration
 	game.advance_survival(10.0, true, true)
 	assert(game.hunger < before_hunger and game.hydration < before_hydration)
 
@@ -37,6 +37,23 @@ func _initialize() -> void:
 	game.save_progress()
 	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 3)
 	assert(game.read_checkpoint(game.save_path + ".bak").get("objective", -1) == 2)
+
+	var legacy_path := "user://checkpoint_legacy.save"
+	var legacy_file := FileAccess.open(legacy_path, FileAccess.WRITE)
+	assert(legacy_file != null)
+	legacy_file.store_var({
+		"memories": 1,
+		"objective": 1,
+		"helped": false,
+		"route": "canon",
+		"forest_memory": false
+	}, false)
+	legacy_file.close()
+	var migrated := game.read_checkpoint(legacy_path)
+	assert(not migrated.is_empty())
+	assert(is_equal_approx(float(migrated["hunger"]), 100.0))
+	assert(is_equal_approx(float(migrated["hydration"]), 100.0))
+	assert(migrated["ration_count"] == 2 and migrated["water_count"] == 2)
 
 	var invalid_path := "user://checkpoint_invalid.save"
 	var invalid_file := FileAccess.open(invalid_path, FileAccess.WRITE)
@@ -65,7 +82,7 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.hydration, 47.0))
 	assert(game.ration_count == 1 and game.water_count == 2)
 
-	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path]:
+	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path, legacy_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	game.free()
