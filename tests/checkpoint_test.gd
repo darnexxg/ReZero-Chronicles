@@ -45,5 +45,6 @@ func _initialize() -> void:
 	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	game.free()
 	print("Checkpoint tests passed: write, backup, validation and recovery.")
 	quit(0)
