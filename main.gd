@@ -67,19 +67,24 @@ func read_checkpoint(path: String) -> Dictionary:
 		return {}
 	if typeof(data["route"]) != TYPE_STRING:
 		return {}
-	# Older checkpoints predate survival resources; migrate them at full condition.
+	# Version 2 adds persistent health and stamina. Older checkpoints migrate safely.
 	if not data.has("hunger"): data["hunger"] = 100.0
 	if not data.has("hydration"): data["hydration"] = 100.0
 	if not data.has("ration_count"): data["ration_count"] = 2
 	if not data.has("water_count"): data["water_count"] = 2
-	if typeof(data["hunger"]) not in [TYPE_FLOAT, TYPE_INT] or typeof(data["hydration"]) not in [TYPE_FLOAT, TYPE_INT]:
-		return {}
+	if not data.has("health"): data["health"] = 100.0
+	if not data.has("stamina"): data["stamina"] = 100.0
+	for resource in ["hunger", "hydration", "health", "stamina"]:
+		if typeof(data[resource]) not in [TYPE_FLOAT, TYPE_INT]:
+			return {}
+		var amount := float(data[resource])
+		if not is_finite(amount) or amount < 0.0 or amount > 100.0:
+			return {}
 	if typeof(data["ration_count"]) != TYPE_INT or typeof(data["water_count"]) != TYPE_INT:
-		return {}
-	if data["hunger"] < 0.0 or data["hunger"] > 100.0 or data["hydration"] < 0.0 or data["hydration"] > 100.0:
 		return {}
 	if data["ration_count"] < 0 or data["ration_count"] > 20 or data["water_count"] < 0 or data["water_count"] > 20:
 		return {}
+	data["save_version"] = 2
 	if data["route"] not in ["canon", "IF: huida", "IF: soledad"]:
 		return {}
 	if data["memories"] < 0 or data["objective"] < 0 or data["objective"] >= checkpoint_positions.size():
@@ -89,7 +94,7 @@ func read_checkpoint(path: String) -> Dictionary:
 func save_progress():
 	var temporary := save_path + ".tmp"
 	var backup := save_path + ".bak"
-	var data := {"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory, "hunger": hunger, "hydration": hydration, "ration_count": ration_count, "water_count": water_count}
+	var data := {"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory, "hunger": hunger, "hydration": hydration, "ration_count": ration_count, "water_count": water_count, "health": health, "stamina": stamina, "save_version": 2}
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		push_warning("No se pudo abrir el guardado temporal.")
@@ -124,6 +129,8 @@ func load_progress():
 	hydration = float(data["hydration"])
 	ration_count = data["ration_count"]
 	water_count = data["water_count"]
+	health = float(data["health"])
+	stamina = float(data["stamina"])
 
 func use_ration() -> bool:
 	if ration_count <= 0 or hunger >= 100.0:
