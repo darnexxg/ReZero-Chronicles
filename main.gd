@@ -15,6 +15,10 @@ var spawn := Vector3(0, 1, 8)
 var memories := 0
 var objective := 0
 var stamina := 100.0
+var hunger := 100.0
+var hydration := 100.0
+var ration_count := 2
+var water_count := 2
 var markers: Array[Label3D] = []
 var hint := ""
 var dialogue := ""
@@ -63,6 +67,19 @@ func read_checkpoint(path: String) -> Dictionary:
 		return {}
 	if typeof(data["route"]) != TYPE_STRING:
 		return {}
+	# Older checkpoints predate survival resources; migrate them at full condition.
+	if not data.has("hunger"): data["hunger"] = 100.0
+	if not data.has("hydration"): data["hydration"] = 100.0
+	if not data.has("ration_count"): data["ration_count"] = 2
+	if not data.has("water_count"): data["water_count"] = 2
+	if typeof(data["hunger"]) not in [TYPE_FLOAT, TYPE_INT] or typeof(data["hydration"]) not in [TYPE_FLOAT, TYPE_INT]:
+		return {}
+	if typeof(data["ration_count"]) != TYPE_INT or typeof(data["water_count"]) != TYPE_INT:
+		return {}
+	if data["hunger"] < 0.0 or data["hunger"] > 100.0 or data["hydration"] < 0.0 or data["hydration"] > 100.0:
+		return {}
+	if data["ration_count"] < 0 or data["ration_count"] > 20 or data["water_count"] < 0 or data["water_count"] > 20:
+		return {}
 	if data["route"] not in ["canon", "IF: huida", "IF: soledad"]:
 		return {}
 	if data["memories"] < 0 or data["objective"] < 0 or data["objective"] >= checkpoint_positions.size():
@@ -72,7 +89,7 @@ func read_checkpoint(path: String) -> Dictionary:
 func save_progress():
 	var temporary := save_path + ".tmp"
 	var backup := save_path + ".bak"
-	var data := {"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory}
+	var data := {"memories": memories, "objective": objective, "helped": helped, "route": route, "forest_memory": forest_memory, "hunger": hunger, "hydration": hydration, "ration_count": ration_count, "water_count": water_count}
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		push_warning("No se pudo abrir el guardado temporal.")
@@ -103,6 +120,33 @@ func load_progress():
 	helped = data["helped"]
 	route = data["route"]
 	forest_memory = data["forest_memory"]
+	hunger = float(data["hunger"])
+	hydration = float(data["hydration"])
+	ration_count = data["ration_count"]
+	water_count = data["water_count"]
+
+func use_ration() -> bool:
+	if ration_count <= 0 or hunger >= 100.0:
+		return false
+	ration_count -= 1
+	hunger = minf(100.0, hunger + 38.0)
+	return true
+
+func drink_water() -> bool:
+	if water_count <= 0 or hydration >= 100.0:
+		return false
+	water_count -= 1
+	hydration = minf(100.0, hydration + 45.0)
+	return true
+
+func advance_survival(delta: float, sprinting: bool, moving: bool) -> void:
+	var exertion := 1.6 if sprinting else (1.0 if moving else 0.55)
+	hunger = maxf(0.0, hunger - delta * 0.075 * exertion)
+	hydration = maxf(0.0, hydration - delta * 0.14 * exertion)
+	if hunger <= 0.0:
+		health = maxf(0.0, health - delta * 1.2)
+	if hydration <= 0.0:
+		health = maxf(0.0, health - delta * 2.0)
 
 func return_by_death():
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
@@ -120,6 +164,8 @@ func return_by_death():
 	recovery_delay = 0.0
 	health = 100.0
 	stamina = 100.0
+	hunger = 100.0
+	hydration = 100.0
 	player.position = checkpoint_positions[objective]
 	player.velocity = Vector3.ZERO
 	camera_fraction = 0.0
@@ -476,6 +522,10 @@ func reset_story():
 	pursuer.collision_layer = 0
 	health = 100.0
 	stamina = 100.0
+	hunger = 100.0
+	hydration = 100.0
+	ration_count = 2
+	water_count = 2
 	sprint_locked = false
 	recovery_delay = 0.0
 	dodge_time = 0.0
@@ -499,6 +549,14 @@ func _unhandled_input(event):
 			toggle_pause()
 			return
 		if paused: return
+		if event.keycode == KEY_Q:
+			if use_ration(): hint = "Consumiste una ración. Administra las provisiones durante el viaje."
+			else: hint = "No tienes raciones o no las necesitas ahora."
+			return
+		if event.keycode == KEY_R:
+			if drink_water(): hint = "Bebiste agua. La hidratación se ha recuperado."
+			else: hint = "No tienes agua o no la necesitas ahora."
+			return
 		if event.keycode == KEY_F and objective == 12 and not danger and route == "canon" and player.position.distance_to(targets[12]) < 3.0:
 			route = "IF: soledad"
 			objective = 13
@@ -585,6 +643,7 @@ func _unhandled_input(event):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _physics_process(delta):
 	if paused: return
+	advance_survival(delta, Input.is_physical_key_pressed(KEY_SHIFT), Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_D))
 	health_bar.value = health
 	stamina_bar.value = stamina
 	dialogue_timer = maxf(0.0, dialogue_timer - delta)
@@ -699,6 +758,8 @@ func _physics_process(delta):
 	if route.begins_with("IF:"): status.text = "RE:ZERO | Final alternativo: " + route.trim_prefix("IF: ") + "\nReinicia la historia desde el menú de pausa."
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
 	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar"
+	status.text += "\nHambre: " + str(int(hunger)) + "% (" + str(ration_count) + " raciones) | Sed: " + str(int(hydration)) + "% (" + str(water_count) + " aguas)"
+	status.text += "\nQ: comer | R: beber"
 	if dialogue_timer > 0.0:
 		status.text += "\n\n" + dialogue
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
