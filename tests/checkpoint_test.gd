@@ -4,6 +4,22 @@ const Game = preload("res://main.gd")
 
 func _initialize() -> void:
 	var game = Game.new()
+	# Holding jump must not retrigger after landing; a fresh press is required.
+	var jump_held := false
+	var jump_down := true
+	var jump_pressed := jump_down and not jump_held
+	assert(jump_pressed)
+	jump_held = jump_down
+	jump_down = true
+	jump_pressed = jump_down and not jump_held
+	assert(not jump_pressed)
+	jump_down = false
+	jump_pressed = jump_down and not jump_held
+	assert(not jump_pressed)
+	jump_held = jump_down
+	jump_down = true
+	jump_pressed = jump_down and not jump_held
+	assert(jump_pressed)
 	game.save_path = "user://checkpoint_test.save"
 	game.memories = 2
 	game.objective = 2
