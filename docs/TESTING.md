@@ -3,12 +3,13 @@
 ## Renderizado y plataforma
 
 - Motor fijado en Godot 4.3.
-- Renderizador Compatibility (OpenGL), adecuado como perfil conservador para equipos con GPU integrada como Radeon Vega 7.
-- La exportación de CI produce un ejecutable Windows Desktop; el smoke test se ejecuta en modo headless sobre Linux.
+- Renderizador Compatibility (OpenGL), perfil conservador para equipos con GPU integrada como Radeon Vega 7.
+- La exportación de CI produce un ejecutable Windows Desktop x86_64 con el paquete de recursos integrado.
+- El smoke test usa Xvfb y Mesa por software para ejecutar el renderizador real `gl_compatibility`; no usa el renderer dummy de `--headless`.
 
 ## Persistencia de progreso
 
-El estado de la partida se escribe primero en `user://chronicles.save.tmp`. Antes de sustituir el archivo principal se valida que el diccionario tenga los campos esperados, tipos correctos, ruta reconocida e índice de objetivo dentro del rango. La copia anterior se conserva como `.bak` y la carga intenta recuperar desde la copia si el archivo principal está dañado.
+El estado se escribe primero en `user://chronicles.save.tmp`. Antes de sustituir el archivo principal se valida que el diccionario tenga los campos esperados, tipos correctos, ruta reconocida e índice de objetivo dentro del rango. La copia anterior se conserva como `.bak` y la carga intenta recuperar desde la copia si el archivo principal está dañado.
 
 ## Pruebas automatizadas
 
@@ -19,7 +20,7 @@ El estado de la partida se escribe primero en `user://chronicles.save.tmp`. Ante
 3. Rechazo de rutas e índices manipulados.
 4. Recuperación desde el respaldo cuando el archivo principal está dañado.
 
-El workflow `.github/workflows/windows.yml` importa el proyecto, ejecuta estas pruebas con Godot headless, inicia un smoke test para detectar errores de script y exporta Windows Desktop. La aprobación del workflow es la condición para considerar verificada una nueva compilación.
+El workflow `.github/workflows/windows.yml` importa el proyecto, ejecuta las pruebas de persistencia, inicia el juego con GL Compatibility bajo una pantalla virtual, falla ante errores/advertencias del motor y valida que el archivo exportado tenga cabecera PE (`MZ`). Una ejecución verde es la condición para entregar una compilación nueva.
 
 ## Límites conocidos
 

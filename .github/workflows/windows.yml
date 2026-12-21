@@ -8,11 +8,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot and export templates
+      - name: Install Godot, export templates and virtual display
         run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
           curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o godot.zip
           unzip -q godot.zip
           mv Godot_v4.3-stable_linux.x86_64 godot
@@ -25,16 +27,20 @@ jobs:
         run: ./godot --headless --editor --path . --import
       - name: Check checkpoint persistence and recovery
         run: ./godot --headless --path . --script tests/checkpoint_test.gd
-      - name: Runtime smoke test
+      - name: Runtime smoke test with Compatibility renderer
         run: |
           set -o pipefail
-          ./godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
-          if grep -E 'SCRIPT ERROR|Parse Error' smoke.log; then exit 1; fi
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ./godot --path . --rendering-method gl_compatibility --quit-after 180 2>&1 | tee smoke.log
+          if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|WARNING:' smoke.log; then
+            echo "Runtime smoke test emitted engine errors or warnings."
+            exit 1
+          fi
       - name: Export Windows
         run: |
           mkdir -p build
           ./godot --headless --path . --export-release "Windows Desktop" build/ReZero.exe
           test -s build/ReZero.exe
+          test "$(od -An -tx1 -N2 build/ReZero.exe | tr -d ' \n')" = "4d5a"
       - uses: actions/upload-artifact@v4
         with:
           name: ReZero-Windows-Prototype
