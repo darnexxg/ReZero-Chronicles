@@ -192,6 +192,18 @@ func survival_movement_multiplier() -> float:
 		multiplier *= 0.72
 	return multiplier
 
+# Smooth horizontal steering keeps the third-person controller responsive without snapping.
+# A stronger acceleration is supplied during dodge; airborne steering remains deliberately weaker.
+func steer_horizontal_velocity(current: Vector3, desired: Vector3, delta: float, grounded: bool, acceleration: float = 28.0) -> Vector3:
+	if not is_finite(delta) or delta <= 0.0 or not is_finite(acceleration) or acceleration <= 0.0:
+		return Vector3(current.x, 0.0, current.z)
+	var target := Vector3(desired.x, 0.0, desired.z)
+	var velocity := Vector3(current.x, 0.0, current.z)
+	var rate := acceleration if not target.is_zero_approx() else (32.0 if grounded else 2.5)
+	if not grounded:
+		rate = minf(rate, 10.0) if not target.is_zero_approx() else rate
+	return velocity.move_toward(target, rate * delta)
+
 func sprint_stamina_cost_multiplier() -> float:
 	var multiplier := 1.0
 	if hunger <= 15.0:
@@ -880,8 +892,11 @@ func _physics_process(delta):
 		recovery_delay = maxf(0.0, recovery_delay - delta)
 		if recovery_delay <= 0.0 and dodge_time <= 0.0:
 			recover_stamina(stamina_recovery_rate(not direction.is_zero_approx(), guarding) * delta)
-	player.velocity.x = direction.x * speed
-	player.velocity.z = direction.z * speed
+	var desired_horizontal := direction * speed
+	var steering := 60.0 if dodge_time > 0.0 else 28.0
+	var horizontal := steer_horizontal_velocity(Vector3(player.velocity.x, 0.0, player.velocity.z), desired_horizontal, delta, player.is_on_floor(), steering)
+	player.velocity.x = horizontal.x
+	player.velocity.z = horizontal.z
 	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE) and consume_stamina(12.0):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
