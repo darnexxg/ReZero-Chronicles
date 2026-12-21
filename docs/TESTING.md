@@ -28,3 +28,12 @@ El workflow `.github/workflows/windows.yml` importa el proyecto, ejecuta las pru
 ## Límites conocidos
 
 El escenario y los personajes siguen siendo un prototipo de geometría procedural. No se incluyen modelos, voces, música ni texturas de la franquicia sin licencia. La exportación de CI no convierte esos recursos provisionales en arte final.
+
+
+## Supervivencia y provisiones
+
+- Hambre e hidratación disminuyen con el tiempo; correr y moverse acelera el consumo.
+- Llegar a cero en cualquiera de las necesidades reduce la salud, con mayor penalización por deshidratación.
+- `Q` consume una ración y `R` consume agua; ambas acciones comprueban inventario y evitan desperdiciar suministros cuando el medidor está lleno.
+- Hambre, hidratación e inventario se guardan en el checkpoint. Los archivos antiguos se migran al cargarse con necesidades completas y dos unidades iniciales de cada provisión.
+- Las pruebas verifican persistencia, consumo, agotamiento temporal y recuperación desde respaldo.
