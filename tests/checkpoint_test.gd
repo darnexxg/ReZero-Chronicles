@@ -14,12 +14,16 @@ func _initialize() -> void:
 	game.hydration = 47.0
 	game.ration_count = 1
 	game.water_count = 2
+	game.health = 72.0
+	game.stamina = 38.0
 	game.save_progress()
 	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 2)
 	assert(is_equal_approx(game.read_checkpoint(game.save_path).get("hunger", -1.0), 63.0))
 	assert(is_equal_approx(game.read_checkpoint(game.save_path).get("hydration", -1.0), 47.0))
 	assert(game.read_checkpoint(game.save_path).get("ration_count", -1) == 1)
 	assert(game.read_checkpoint(game.save_path).get("water_count", -1) == 2)
+	assert(is_equal_approx(float(game.read_checkpoint(game.save_path).get("health", -1.0)), 72.0))
+	assert(is_equal_approx(float(game.read_checkpoint(game.save_path).get("stamina", -1.0)), 38.0))	
 	assert(game.use_ration())
 	assert(game.ration_count == 0 and game.hunger > 63.0)
 	assert(game.drink_water())
@@ -67,9 +71,13 @@ func _initialize() -> void:
 	game.hydration = 80.0
 	game.ration_count = 3
 	game.water_count = 4
+	game.health = 71.0
+	game.stamina = 42.0
 	game.save_progress()
 	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 3)
 	assert(game.read_checkpoint(game.save_path + ".bak").get("objective", -1) == 2)
+	assert(is_equal_approx(float(game.read_checkpoint(game.save_path).get("health", -1.0)), 71.0))
+	assert(is_equal_approx(float(game.read_checkpoint(game.save_path).get("stamina", -1.0)), 42.0))
 
 	var legacy_path := "user://checkpoint_legacy.save"
 	var legacy_file := FileAccess.open(legacy_path, FileAccess.WRITE)
@@ -87,6 +95,8 @@ func _initialize() -> void:
 	assert(is_equal_approx(float(migrated["hunger"]), 100.0))
 	assert(is_equal_approx(float(migrated["hydration"]), 100.0))
 	assert(migrated["ration_count"] == 2 and migrated["water_count"] == 2)
+	assert(is_equal_approx(float(migrated["health"]), 100.0))
+	assert(is_equal_approx(float(migrated["stamina"]), 100.0))
 
 	var invalid_path := "user://checkpoint_invalid.save"
 	var invalid_file := FileAccess.open(invalid_path, FileAccess.WRITE)
@@ -113,7 +123,9 @@ func _initialize() -> void:
 	assert(game.helped)
 	assert(is_equal_approx(game.hunger, 63.0))
 	assert(is_equal_approx(game.hydration, 47.0))
-	assert(game.ration_count == 1 and game.water_count == 2)
+	assert(is_equal_approx(game.health, 71.0))
+	assert(is_equal_approx(game.stamina, 42.0))
+	assert(game.ration_count == 3 and game.water_count == 4)
 
 	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path, legacy_path]:
 		if FileAccess.file_exists(path):
