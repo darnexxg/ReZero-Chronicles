@@ -79,6 +79,19 @@ func _initialize() -> void:
 	assert(not game.prepare_field_treatment())
 	assert(game.ration_count == 1 and game.water_count == 1)
 
+	# Third-person steering accelerates smoothly, brakes on release and limits air control.
+	var steered := game.steer_horizontal_velocity(Vector3.ZERO, Vector3(8.0, 0.0, 0.0), 0.1, true)
+	assert(is_equal_approx(steered.x, 2.8))
+	assert(is_equal_approx(steered.y, 0.0) and is_equal_approx(steered.z, 0.0))
+	var braked := game.steer_horizontal_velocity(Vector3(8.0, 0.0, 0.0), Vector3.ZERO, 0.1, true)
+	assert(is_equal_approx(braked.x, 4.8))
+	var airborne := game.steer_horizontal_velocity(Vector3.ZERO, Vector3(8.0, 0.0, 0.0), 0.1, false)
+	assert(is_equal_approx(airborne.x, 1.0))
+	var dodge_steer := game.steer_horizontal_velocity(Vector3.ZERO, Vector3(11.0, 0.0, 0.0), 0.1, true, 60.0)
+	assert(is_equal_approx(dodge_steer.x, 6.0))
+	var unchanged := game.steer_horizontal_velocity(Vector3(3.0, 4.0, 2.0), Vector3.ZERO, -1.0, true)
+	assert(is_equal_approx(unchanged.x, 3.0) and is_equal_approx(unchanged.z, 2.0))
+
 	# Critical hunger and dehydration should slow travel and make sprinting costly.
 	game.hunger = 15.0
 	game.hydration = 100.0
