@@ -31,6 +31,7 @@ var danger := false
 var pursuer: CharacterBody3D
 var sprint_locked := false
 var dodge_held := false
+var jump_key_held := false
 var guarding := false
 var route := "canon"
 var pursuit_time := 0.0
@@ -897,7 +898,10 @@ func _physics_process(delta):
 	var horizontal := steer_horizontal_velocity(Vector3(player.velocity.x, 0.0, player.velocity.z), desired_horizontal, delta, player.is_on_floor(), steering)
 	player.velocity.x = horizontal.x
 	player.velocity.z = horizontal.z
-	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE) and consume_stamina(12.0):
+	var jump_down := Input.is_physical_key_pressed(KEY_SPACE)
+	var jump_pressed := jump_down and not jump_key_held
+	jump_key_held = jump_down
+	if player.is_on_floor() and jump_pressed and consume_stamina(12.0):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
 		markers[i].visible = i == objective and not route.begins_with("IF:")
