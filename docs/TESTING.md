@@ -53,3 +53,12 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Cada refugio concede como máximo una ración y una unidad de agua por visita; el inventario tiene un límite de cinco unidades por tipo, por lo que nunca se acumulan suministros ilimitados.
 - La recuperación se aplica al entrar en el refugio, no al salir ni al repetir interacciones en el mismo objetivo.
 - La prueba automatizada verifica recuperación parcial, restauración completa al repetir el descanso y límites de inventario.
+
+
+## Esquema de guardado v2: estado del personaje
+
+- La versión 2 del checkpoint persiste también salud y resistencia, además de objetivo, ruta, recuerdos, hambre, hidratación y provisiones.
+- Al cargar un checkpoint antiguo sin salud ni resistencia, ambos valores se migran a 100 % para mantener compatibilidad.
+- La validación rechaza recursos que no sean numéricos finitos o estén fuera del intervalo 0–100; los contadores de provisiones mantienen su validación entera y sus límites.
+- La prueba de persistencia comprueba escritura, recuperación desde el respaldo con los valores previos de salud/resistencia, y migración de checkpoints antiguos.
+- El guardado sigue usando archivo temporal validado y respaldo anterior; una carga dañada no debe reemplazar el último checkpoint válido.
