@@ -84,3 +84,12 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Si no hay esquiva activa, el golpe cercano conserva el daño de 34 puntos. Los golpes fuera de alcance no dañan ni conceden recompensa.
 - La resolución se concentra en `resolve_incoming_attack` para probarla sin iniciar una escena gráfica.
 - Las pruebas cubren esquiva precisa, golpe recibido, distancia fuera de alcance y distancia no finita.
+
+
+## Bloqueo defensivo y gestión de resistencia
+
+- Mantener **C** mientras se mueve activa una guardia defensiva y reduce la velocidad de desplazamiento al 65 %; no se puede esprintar mientras se cubre.
+- Si un ataque cercano conecta durante la guardia, se consumen 18 puntos de resistencia y el daño se reduce de 34 a 10.
+- Si no quedan al menos 18 puntos, la guardia no absorbe el golpe y se aplica el daño completo. La esquiva precisa conserva prioridad sobre la guardia.
+- La guardia no bloquea ataques fuera de alcance ni modifica el comportamiento del enemigo.
+- Las pruebas automatizadas verifican daño reducido, coste exacto de resistencia y fallo de guardia por agotamiento.
