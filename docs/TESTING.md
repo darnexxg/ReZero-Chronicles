@@ -132,3 +132,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - La esquiva usa una aceleración de 60 unidades/s² para conservar una respuesta rápida sin un cambio instantáneo de velocidad.
 - steer_horizontal_velocity es una función pura y validada: ignora deltas no finitos/no positivos y elimina el componente vertical de la entrada horizontal.
 - La suite comprueba aceleración, frenado, control aéreo, respuesta de esquiva y delta inválido. El workflow ejecuta estas pruebas antes del smoke test GL Compatibility y la exportación Windows.
+
+
+## Entrada de salto sin auto-salto
+
+- El salto ahora responde al flanco de pulsación de Espacio, no al estado mantenido de la tecla.
+- Mantener Espacio durante un aterrizaje no dispara un segundo salto; es necesario soltar y volver a pulsar.
+- `consume_jump_press` centraliza el estado de la tecla y permite probar la secuencia de pulsar, mantener, soltar y volver a pulsar sin iniciar la escena.
+- La suite automatizada comprueba que una pulsación sostenida no genera saltos repetidos y que una nueva pulsación después de soltar sí se acepta.
