@@ -56,6 +56,29 @@ func _initialize() -> void:
 	game.rest_at_safe_haven()
 	assert(game.health == 100.0 and game.ration_count == 5 and game.water_count == 5)
 
+	# Field treatment consumes both supplies atomically and is unavailable in danger.
+	game.health = 70.0
+	game.hunger = 50.0
+	game.hydration = 40.0
+	game.ration_count = 2
+	game.water_count = 1
+	game.danger = false
+	assert(game.prepare_field_treatment())
+	assert(is_equal_approx(game.health, 90.0))
+	assert(is_equal_approx(game.hunger, 68.0))
+	assert(is_equal_approx(game.hydration, 62.0))
+	assert(game.ration_count == 1 and game.water_count == 0)
+	assert(not game.prepare_field_treatment())
+	assert(game.ration_count == 1 and game.water_count == 0)
+	game.water_count = 1
+	game.danger = true
+	assert(not game.prepare_field_treatment())
+	assert(game.ration_count == 1 and game.water_count == 1)
+	game.danger = false
+	game.health = 100.0
+	assert(not game.prepare_field_treatment())
+	assert(game.ration_count == 1 and game.water_count == 1)
+
 	# Critical hunger and dehydration should slow travel and make sprinting costly.
 	game.hunger = 15.0
 	game.hydration = 100.0
