@@ -32,6 +32,13 @@ func _initialize() -> void:
 	var before_hydration: float = game.hydration
 	game.advance_survival(10.0, true, true)
 	assert(game.hunger < before_hunger and game.hydration < before_hydration)
+	var hunger_after_tick: float = game.hunger
+	var hydration_after_tick: float = game.hydration
+	var health_after_tick: float = game.health
+	game.advance_survival(-10.0, true, true)
+	assert(is_equal_approx(game.hunger, hunger_after_tick))
+	assert(is_equal_approx(game.hydration, hydration_after_tick))
+	assert(is_equal_approx(game.health, health_after_tick))
 
 	# Safe-haven recovery restores condition and provides bounded emergency supplies.
 	game.health = 65.0

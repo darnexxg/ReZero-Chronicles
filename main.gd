@@ -9,6 +9,8 @@ var camera_fraction := 1.0
 var status: Label
 var health_bar: ProgressBar
 var stamina_bar: ProgressBar
+var hunger_bar: ProgressBar
+var hydration_bar: ProgressBar
 var paused := false
 var pause_panel: PanelContainer
 var spawn := Vector3(0, 1, 8)
@@ -156,6 +158,8 @@ func rest_at_safe_haven() -> void:
 	water_count = mini(5, water_count + 1)
 
 func advance_survival(delta: float, sprinting: bool, moving: bool) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	var exertion := 1.6 if sprinting else (1.0 if moving else 0.55)
 	hunger = maxf(0.0, hunger - delta * 0.075 * exertion)
 	hydration = maxf(0.0, hydration - delta * 0.14 * exertion)
@@ -511,6 +515,8 @@ func _ready():
 	status.add_theme_font_size_override("font_size",16)
 	health_bar = make_meter(layer, Vector2(20, 205), Color("#b84b59"))
 	stamina_bar = make_meter(layer, Vector2(20, 230), Color("#71a991"))
+	hunger_bar = make_meter(layer, Vector2(20, 255), Color("#d4a34f"))
+	hydration_bar = make_meter(layer, Vector2(20, 280), Color("#579cc4"))
 	pause_panel = PanelContainer.new()
 	layer.add_child(pause_panel)
 	pause_panel.position = Vector2(420, 220)
@@ -615,8 +621,6 @@ func _unhandled_input(event):
 					objective = 4
 					dialogue = "Emilia: Ven conmigo. En la mansión podrás descansar."
 					dialogue_timer = 7.0
-					health = 100.0
-					stamina = 100.0
 					hint = ""
 				elif objective == 4:
 					objective = 5
@@ -682,6 +686,8 @@ func _physics_process(delta):
 	advance_survival(delta, Input.is_physical_key_pressed(KEY_SHIFT), Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_D))
 	health_bar.value = health
 	stamina_bar.value = stamina
+	hunger_bar.value = hunger
+	hydration_bar.value = hydration
 	dialogue_timer = maxf(0.0, dialogue_timer - delta)
 	var direction := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W): direction.z -= 1

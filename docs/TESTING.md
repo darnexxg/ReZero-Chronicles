@@ -55,6 +55,13 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - La prueba automatizada verifica recuperación parcial, restauración completa al repetir el descanso y límites de inventario.
 
 
+## HUD de supervivencia y avance temporal seguro
+
+- El HUD muestra barras separadas para salud, resistencia, hambre e hidratación; los dos medidores de necesidades usan tonos ámbar y azul para distinguirlos visualmente.
+- `advance_survival` ignora deltas no finitos, cero o negativos. Esto evita que pausas, pruebas o llamadas defectuosas con tiempo invertido restauren necesidades o salud de forma involuntaria.
+- La prueba automatizada comprueba que un delta negativo no modifica hambre, hidratación ni salud.
+- El descanso de refugio conserva la recuperación gradual de salud (+20) y resistencia completa; la llegada a la mansión ya no sobrescribe esa recuperación con salud al 100 %.
+
 ## Esquema de guardado v2: estado del personaje
 
 - La versión 2 del checkpoint persiste también salud y resistencia, además de objetivo, ruta, recuerdos, hambre, hidratación y provisiones.
