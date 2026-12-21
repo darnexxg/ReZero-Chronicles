@@ -100,6 +100,13 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.health, 80.0))
 	assert(is_equal_approx(game.stamina, 48.0))
 	assert(game.recovery_delay == 0.0)
+	assert(is_equal_approx(game.enemy_stagger_time, 1.25))
+	game.advance_enemy_stagger(0.5)
+	assert(is_equal_approx(game.enemy_stagger_time, 0.75))
+	game.advance_enemy_stagger(INF)
+	assert(is_equal_approx(game.enemy_stagger_time, 0.75))
+	game.advance_enemy_stagger(1.0)
+	assert(is_equal_approx(game.enemy_stagger_time, 0.0))
 	# Without an active dodge, a close hit deals the established damage.
 	game.dodge_time = 0.0
 	assert(game.resolve_incoming_attack(1.8))
