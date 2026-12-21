@@ -6,6 +6,8 @@
 - Renderizador Compatibility (OpenGL), perfil conservador para equipos con GPU integrada como Radeon Vega 7.
 - La exportación de CI produce un ejecutable Windows Desktop x86_64 con el paquete de recursos integrado.
 - El smoke test usa Xvfb y Mesa por software para ejecutar el renderizador real `gl_compatibility`; no usa el renderer dummy de `--headless`.
+- CI fuerza el controlador de audio `Dummy` porque el runner no dispone de dispositivo ALSA/PulseAudio. Esto evita confundir la ausencia de hardware de audio en Linux CI con un fallo del juego.
+- El aviso de V-Sync no soportado por Xvfb/Mesa se excluye de la comprobación estricta; los errores del motor, errores de scripts y demás advertencias siguen haciendo fallar el smoke test.
 
 ## Persistencia de progreso
 
@@ -19,8 +21,9 @@ El estado se escribe primero en `user://chronicles.save.tmp`. Antes de sustituir
 2. Conservación del checkpoint anterior como respaldo.
 3. Rechazo de rutas e índices manipulados.
 4. Recuperación desde el respaldo cuando el archivo principal está dañado.
+5. Liberación explícita del objeto de prueba para evitar fugas de recursos al cerrar el proceso.
 
-El workflow `.github/workflows/windows.yml` importa el proyecto, ejecuta las pruebas de persistencia, inicia el juego con GL Compatibility bajo una pantalla virtual, falla ante errores/advertencias del motor y valida que el archivo exportado tenga cabecera PE (`MZ`). Una ejecución verde es la condición para entregar una compilación nueva.
+El workflow `.github/workflows/windows.yml` importa el proyecto, ejecuta las pruebas de persistencia, inicia el juego con GL Compatibility bajo una pantalla virtual, falla ante errores/advertencias inesperadas del motor y valida que el archivo exportado tenga cabecera PE (`MZ`). Una ejecución verde es la condición para entregar una compilación nueva.
 
 ## Límites conocidos
 
