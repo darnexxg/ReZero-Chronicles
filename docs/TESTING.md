@@ -45,3 +45,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Si ambas necesidades están críticas, los multiplicadores se combinan (0,612 para velocidad y 1,62 para coste de sprint).
 - Los valores vuelven a la normalidad al recuperar las necesidades. La penalización afecta al desplazamiento, no altera las velocidades de enemigos ni la física de salto.
 - La suite automatizada comprueba los umbrales individuales, combinados y el estado recuperado.
+
+## Descanso y reabastecimiento en refugios
+
+- Al llegar a la mansión o al Santuario por la progresión principal, Subaru recupera 20 puntos de salud y toda la resistencia.
+- El descanso restaura 25 puntos de hambre y 30 de hidratación.
+- Cada refugio concede como máximo una ración y una unidad de agua por visita; el inventario tiene un límite de cinco unidades por tipo, por lo que nunca se acumulan suministros ilimitados.
+- La recuperación se aplica al entrar en el refugio, no al salir ni al repetir interacciones en el mismo objetivo.
+- La prueba automatizada verifica recuperación parcial, restauración completa al repetir el descanso y límites de inventario.
