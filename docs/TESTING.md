@@ -37,3 +37,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - `Q` consume una ración y `R` consume agua; ambas acciones comprueban inventario y evitan desperdiciar suministros cuando el medidor está lleno.
 - Hambre, hidratación e inventario se guardan en el checkpoint. Los archivos antiguos se migran al cargarse con necesidades completas y dos unidades iniciales de cada provisión.
 - Las pruebas verifican persistencia, consumo, agotamiento temporal y recuperación desde respaldo.
+
+## Penalizaciones de supervivencia en desplazamiento
+
+- Con hambre crítica (15 % o menos), la velocidad de desplazamiento se multiplica por 0,85 y el coste de resistencia al correr por 1,20.
+- Con hidratación crítica (15 % o menos), la velocidad se multiplica por 0,72 y el coste de resistencia al correr por 1,35.
+- Si ambas necesidades están críticas, los multiplicadores se combinan (0,612 para velocidad y 1,62 para coste de sprint).
+- Los valores vuelven a la normalidad al recuperar las necesidades. La penalización afecta al desplazamiento, no altera las velocidades de enemigos ni la física de salto.
+- La suite automatizada comprueba los umbrales individuales, combinados y el estado recuperado.
