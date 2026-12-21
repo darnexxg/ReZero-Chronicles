@@ -128,6 +128,10 @@ func _initialize() -> void:
 	game.dodge_time = 0.0
 	assert(game.resolve_incoming_attack(1.8))
 	assert(is_equal_approx(game.health, 46.0))
+	# Guard stance slows recovery; moving and standing recovery retain their rates.
+	assert(is_equal_approx(game.stamina_recovery_rate(false, true), 4.0))
+	assert(is_equal_approx(game.stamina_recovery_rate(true, false), 12.0))
+	assert(is_equal_approx(game.stamina_recovery_rate(false, false), 22.0))
 	# Guard trades stamina for reduced damage; an exhausted guard cannot absorb a hit.
 	game.health = 80.0
 	game.stamina = 30.0
