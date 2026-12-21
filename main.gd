@@ -204,6 +204,12 @@ func recover_stamina(amount: float) -> void:
 func stamina_movement_multiplier() -> float:
 	return 0.75 if stamina <= 10.0 else 1.0
 
+# Guarding trades safety for a deliberately slower stamina economy.
+func stamina_recovery_rate(moving: bool, is_guarding: bool) -> float:
+	if is_guarding:
+		return 4.0
+	return 22.0 if not moving else 12.0
+
 # A correctly timed dodge rewards a brief recovery opportunity.
 # Only a close-range strike can trigger the reward; distant attacks do nothing.
 func advance_enemy_stagger(delta: float) -> void:
@@ -855,7 +861,7 @@ func _physics_process(delta):
 	else:
 		recovery_delay = maxf(0.0, recovery_delay - delta)
 		if recovery_delay <= 0.0 and dodge_time <= 0.0:
-			recover_stamina((22.0 if direction.is_zero_approx() else 12.0) * delta)
+			recover_stamina(stamina_recovery_rate(not direction.is_zero_approx(), guarding) * delta)
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
 	if player.is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE) and consume_stamina(12.0):
