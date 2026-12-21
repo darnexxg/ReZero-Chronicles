@@ -69,3 +69,10 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - La validación rechaza recursos que no sean numéricos finitos o estén fuera del intervalo 0–100; los contadores de provisiones mantienen su validación entera y sus límites.
 - La prueba de persistencia comprueba escritura, recuperación desde el respaldo con los valores previos de salud/resistencia, y migración de checkpoints antiguos.
 - El guardado sigue usando archivo temporal validado y respaldo anterior; una carga dañada no debe reemplazar el último checkpoint válido.
+
+## Economía unificada de resistencia
+
+- Esquivar consume 25 puntos de resistencia y saltar consume 12; ambas acciones usan la misma validación de presupuesto y no pueden dejar la resistencia por debajo de cero.
+- Correr consume resistencia según las penalizaciones de hambre e hidratación; la recuperación se centraliza y queda limitada a 100 puntos.
+- Con resistencia igual o inferior al 10 %, el desplazamiento se reduce al 75 % hasta recuperarse por encima del umbral.
+- Los métodos de consumo y recuperación rechazan cantidades no finitas, cero o negativas. Las pruebas cubren consumo exacto, intento de sobregiro, agotamiento, recuperación, límite superior y entradas inválidas.
