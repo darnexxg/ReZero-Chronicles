@@ -93,3 +93,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Si no quedan al menos 18 puntos, la guardia no absorbe el golpe y se aplica el daño completo. La esquiva precisa conserva prioridad sobre la guardia.
 - La guardia no bloquea ataques fuera de alcance ni modifica el comportamiento del enemigo.
 - Las pruebas automatizadas verifican daño reducido, coste exacto de resistencia y fallo de guardia por agotamiento.
+
+
+## Ventana de vulnerabilidad tras esquiva precisa
+
+- Una esquiva precisa en el impacto de un ataque cercano interrumpe el ataque y deja al perseguidor aturdido durante 1,25 segundos.
+- Durante esa ventana el enemigo no persigue ni inicia otro ataque; el indicador de amenaza cambia a cian para comunicar la apertura.
+- El aturdimiento se actualiza con tiempo positivo finito y llega a cero sin valores negativos. Se reinicia al comenzar una persecución nueva.
+- La suite automatizada comprueba la duración inicial, el avance temporal, el rechazo de deltas no finitos y el fin exacto de la ventana.
