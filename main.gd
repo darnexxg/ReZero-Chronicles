@@ -31,6 +31,7 @@ var danger := false
 var pursuer: CharacterBody3D
 var sprint_locked := false
 var dodge_held := false
+var guarding := false
 var route := "canon"
 var pursuit_time := 0.0
 var safe_time := 0.0
@@ -212,6 +213,10 @@ func resolve_incoming_attack(distance: float) -> bool:
 		recovery_delay = 0.0
 		hint = "Esquiva precisa: recuperaste 8 puntos de resistencia. ¡Aprovecha la apertura!"
 		return false
+	if guarding and consume_stamina(18.0):
+		health = maxf(0.0, health - 10.0)
+		hint = "Bloqueaste el golpe, pero consumiste 18 puntos de resistencia."
+		return true
 	health = maxf(0.0, health - 34.0)
 	hint = "La bestia te alcanzó." if objective == 6 else "Elsa te alcanzó. Aprovecha su recuperación."
 	return true
@@ -727,8 +732,10 @@ func _physics_process(delta):
 	direction = direction.normalized().rotated(Vector3.UP,yaw)
 	if stamina <= 1.0: sprint_locked = true
 	if stamina >= 25.0: sprint_locked = false
-	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and direction.length() > 0.1
+	guarding = Input.is_physical_key_pressed(KEY_C) and direction.length() > 0.1
+	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and not guarding and direction.length() > 0.1
 	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier() * stamina_movement_multiplier()
+	if guarding: speed *= 0.65
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_time = maxf(0.0, dodge_time - delta)
 	var dodge_pressed := Input.is_physical_key_pressed(KEY_ALT)
@@ -827,7 +834,7 @@ func _physics_process(delta):
 	update_status()
 	if route.begins_with("IF:"): status.text = "RE:ZERO | Final alternativo: " + route.trim_prefix("IF: ") + "\nReinicia la historia desde el menú de pausa."
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
-	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar"
+	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar | C: cubrirse"
 	status.text += "\nHambre: " + str(int(hunger)) + "% (" + str(ration_count) + " raciones) | Sed: " + str(int(hydration)) + "% (" + str(water_count) + " aguas)"
 	status.text += "\nQ: comer | R: beber"
 	if dialogue_timer > 0.0:
