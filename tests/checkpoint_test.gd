@@ -10,10 +10,30 @@ func _initialize() -> void:
 	game.helped = true
 	game.route = "canon"
 	game.forest_memory = false
+	game.hunger = 63.0
+	game.hydration = 47.0
+	game.ration_count = 1
+	game.water_count = 2
 	game.save_progress()
 	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 2)
+	assert(is_equal_approx(game.read_checkpoint(game.save_path).get("hunger", -1.0), 63.0))
+	assert(is_equal_approx(game.read_checkpoint(game.save_path).get("hydration", -1.0), 47.0))
+	assert(game.read_checkpoint(game.save_path).get("ration_count", -1) == 1)
+	assert(game.read_checkpoint(game.save_path).get("water_count", -1) == 2)
+	assert(game.use_ration())
+	assert(game.ration_count == 0 and game.hunger > 63.0)
+	assert(game.drink_water())
+	assert(game.water_count == 1 and game.hydration > 47.0)
+	var before_hunger := game.hunger
+	var before_hydration := game.hydration
+	game.advance_survival(10.0, true, true)
+	assert(game.hunger < before_hunger and game.hydration < before_hydration)
 
 	game.objective = 3
+	game.hunger = 70.0
+	game.hydration = 80.0
+	game.ration_count = 3
+	game.water_count = 4
 	game.save_progress()
 	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 3)
 	assert(game.read_checkpoint(game.save_path + ".bak").get("objective", -1) == 2)
@@ -41,6 +61,9 @@ func _initialize() -> void:
 	assert(game.memories == 2)
 	assert(game.objective == 2)
 	assert(game.helped)
+	assert(is_equal_approx(game.hunger, 63.0))
+	assert(is_equal_approx(game.hydration, 47.0))
+	assert(game.ration_count == 1 and game.water_count == 2)
 
 	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path]:
 		if FileAccess.file_exists(path):
