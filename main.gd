@@ -151,6 +151,18 @@ func drink_water() -> bool:
 	return true
 
 # A safe haven offers a limited resupply, not a full inventory reset.
+# Combine one ration and one water into a field treatment outside combat.
+# Costs are checked before mutation so a failed preparation never consumes supplies.
+func prepare_field_treatment() -> bool:
+	if danger or health >= 100.0 or ration_count < 1 or water_count < 1:
+		return false
+	ration_count -= 1
+	water_count -= 1
+	health = minf(100.0, health + 20.0)
+	hunger = minf(100.0, hunger + 18.0)
+	hydration = minf(100.0, hydration + 22.0)
+	return true
+
 func rest_at_safe_haven() -> void:
 	health = minf(100.0, health + 20.0)
 	stamina = 100.0
@@ -659,6 +671,12 @@ func _unhandled_input(event):
 			if drink_water(): hint = "Bebiste agua. La hidratación se ha recuperado."
 			else: hint = "No tienes agua o no la necesitas ahora."
 			return
+		if event.keycode == KEY_T:
+			if prepare_field_treatment(): hint = "Preparaste un tratamiento de campo: +20 salud, +18 hambre y +22 hidratación. Coste: 1 ración y 1 agua."
+			elif danger: hint = "No puedes preparar suministros mientras una amenaza te persigue."
+			elif health >= 100.0: hint = "No necesitas tratamiento: tu salud está completa."
+			else: hint = "Necesitas al menos una ración y una unidad de agua."
+			return
 		if event.keycode == KEY_F and danger and enemy_stagger_time > 0.0:
 			var counter_distance := player.position.distance_to(pursuer.position)
 			if resolve_stagger_counter(counter_distance):
@@ -873,7 +891,7 @@ func _physics_process(delta):
 	status.text += "\nResistencia: " + str(int(stamina)) + "% | Shift: correr | Espacio: saltar"
 	status.text += "\nSalud: " + str(int(health)) + "% | Alt: esquivar | C: cubrirse"
 	status.text += "\nHambre: " + str(int(hunger)) + "% (" + str(ration_count) + " raciones) | Sed: " + str(int(hydration)) + "% (" + str(water_count) + " aguas)"
-	status.text += "\nQ: comer | R: beber"
+	status.text += "\nQ: comer | R: beber | T: tratamiento de campo (1 ración + 1 agua)"
 	if dialogue_timer > 0.0:
 		status.text += "\n\n" + dialogue
 	if not player.is_on_floor(): player.velocity.y -= 9.8 * delta
