@@ -139,6 +139,15 @@ func drink_water() -> bool:
 	hydration = minf(100.0, hydration + 45.0)
 	return true
 
+# A safe haven offers a limited resupply, not a full inventory reset.
+func rest_at_safe_haven() -> void:
+	health = minf(100.0, health + 20.0)
+	stamina = 100.0
+	hunger = minf(100.0, hunger + 25.0)
+	hydration = minf(100.0, hydration + 30.0)
+	ration_count = mini(5, ration_count + 1)
+	water_count = mini(5, water_count + 1)
+
 func advance_survival(delta: float, sprinting: bool, moving: bool) -> void:
 	var exertion := 1.6 if sprinting else (1.0 if moving else 0.55)
 	hunger = maxf(0.0, hunger - delta * 0.075 * exertion)
@@ -595,6 +604,7 @@ func _unhandled_input(event):
 				elif objective == 2:
 					start_pursuit()
 				elif objective == 3:
+					rest_at_safe_haven()
 					objective = 4
 					dialogue = "Emilia: Ven conmigo. En la mansión podrás descansar."
 					dialogue_timer = 7.0
@@ -626,6 +636,7 @@ func _unhandled_input(event):
 						pursuer.collision_layer = 2
 						hint = "Una bestia te acecha. Regresa al patio."
 				elif objective == 7:
+					rest_at_safe_haven()
 					objective = 8
 					dialogue = "Emilia: Hay personas que necesitan nuestra ayuda en el Santuario. Vayamos juntos."
 					dialogue_timer = 8.0
