@@ -29,6 +29,23 @@ func _initialize() -> void:
 	game.advance_survival(10.0, true, true)
 	assert(game.hunger < before_hunger and game.hydration < before_hydration)
 
+	# Critical hunger and dehydration should slow travel and make sprinting costly.
+	game.hunger = 15.0
+	game.hydration = 100.0
+	assert(is_equal_approx(game.survival_movement_multiplier(), 0.85))
+	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.2))
+	game.hunger = 100.0
+	game.hydration = 15.0
+	assert(is_equal_approx(game.survival_movement_multiplier(), 0.72))
+	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.35))
+	game.hunger = 15.0
+	assert(is_equal_approx(game.survival_movement_multiplier(), 0.612))
+	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.62))
+	game.hunger = 100.0
+	game.hydration = 100.0
+	assert(is_equal_approx(game.survival_movement_multiplier(), 1.0))
+	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.0))
+
 	game.objective = 3
 	game.hunger = 70.0
 	game.hydration = 80.0
