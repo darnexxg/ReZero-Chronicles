@@ -107,6 +107,23 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.enemy_stagger_time, 0.75))
 	game.advance_enemy_stagger(1.0)
 	assert(is_equal_approx(game.enemy_stagger_time, 0.0))
+	# A stagger counter spends the opening only at close range and costs stamina.
+	game.danger = true
+	game.enemy_stagger_time = 1.25
+	game.stamina = 30.0
+	assert(not game.resolve_stagger_counter(3.5))
+	assert(is_equal_approx(game.stamina, 30.0))
+	assert(is_equal_approx(game.enemy_stagger_time, 1.25))
+	assert(game.resolve_stagger_counter(2.5))
+	assert(is_equal_approx(game.stamina, 10.0))
+	assert(is_equal_approx(game.enemy_stagger_time, 0.0))
+	assert(is_equal_approx(game.attack_clock, 1.0))
+	game.enemy_stagger_time = 1.25
+	game.stamina = 19.0
+	assert(not game.resolve_stagger_counter(2.0))
+	assert(is_equal_approx(game.enemy_stagger_time, 1.25))
+	assert(is_equal_approx(game.stamina, 19.0))
+	game.danger = false
 	# Without an active dodge, a close hit deals the established damage.
 	game.dodge_time = 0.0
 	assert(game.resolve_incoming_attack(1.8))
