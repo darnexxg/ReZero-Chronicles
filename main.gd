@@ -32,6 +32,8 @@ var pursuer: CharacterBody3D
 var sprint_locked := false
 var dodge_held := false
 var jump_key_held := false
+var coyote_jump_time := 0.0
+var jump_buffer_time := 0.0
 var guarding := false
 var route := "canon"
 var pursuit_time := 0.0
@@ -271,6 +273,27 @@ func consume_jump_press(is_down: bool) -> bool:
 	jump_key_held = is_down
 	return pressed
 
+# Small coyote and input-buffer windows make platform transitions forgiving
+# without enabling repeated jumps or bypassing the shared stamina budget.
+func update_jump_window(delta: float, grounded: bool, pressed: bool) -> bool:
+	if not is_finite(delta) or delta < 0.0:
+		return false
+	if grounded:
+		coyote_jump_time = 0.12
+	else:
+		coyote_jump_time = maxf(0.0, coyote_jump_time - delta)
+	if pressed:
+		jump_buffer_time = 0.12
+	else:
+		jump_buffer_time = maxf(0.0, jump_buffer_time - delta)
+	if coyote_jump_time <= 0.0 or jump_buffer_time <= 0.0:
+		return false
+	if not consume_stamina(12.0):
+		return false
+	coyote_jump_time = 0.0
+	jump_buffer_time = 0.0
+	return true
+
 # A correctly timed dodge rewards a brief recovery opportunity.
 # Only a close-range strike can trigger the reward; distant attacks do nothing.
 func advance_enemy_stagger(delta: float) -> void:
@@ -313,6 +336,8 @@ func reset_transient_combat_state() -> void:
 	guarding = false
 	dodge_held = false
 	jump_key_held = false
+	coyote_jump_time = 0.0
+	jump_buffer_time = 0.0
 	dodge_time = 0.0
 	dodge_cooldown = 0.0
 	dodge_direction = Vector3.ZERO
@@ -948,7 +973,7 @@ func _physics_process(delta):
 	player.velocity.x = horizontal.x
 	player.velocity.z = horizontal.z
 	var jump_pressed := consume_jump_press(Input.is_physical_key_pressed(KEY_SPACE))
-	if player.is_on_floor() and jump_pressed and consume_stamina(12.0):
+	if update_jump_window(delta, player.is_on_floor(), jump_pressed):
 		player.velocity.y = 4.2
 	for i in range(markers.size()):
 		markers[i].visible = i == objective and not route.begins_with("IF:")
