@@ -289,7 +289,23 @@ func resolve_stagger_counter(distance: float) -> bool:
 	hint = "Contraataque: aprovechaste la apertura y ganaste distancia."
 	return true
 
+func reset_transient_combat_state() -> void:
+	# Clear held inputs and combat timers between lives or story restarts.
+	guarding = false
+	dodge_held = false
+	jump_key_held = false
+	dodge_time = 0.0
+	dodge_cooldown = 0.0
+	dodge_direction = Vector3.ZERO
+	enemy_stagger_time = 0.0
+	attack_windup = false
+	attack_clock = 0.0
+	last_attack_hit = false
+	recovery_delay = 0.0
+	sprint_locked = false
+
 func return_by_death():
+	reset_transient_combat_state()
 	var sanctuary_checkpoint := objective >= 8 and route == "canon"
 	var mansion_checkpoint := objective >= 4 and route == "canon"
 	danger = false
