@@ -157,3 +157,12 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Se ejecuta al reiniciar la historia y al regresar por muerte; el checkpoint narrativo y los recursos persistentes conservan su lógica existente.
 - Evita que una tecla mantenida antes de morir se interprete como una pulsación nueva al reaparecer, y evita que el enemigo herede una ventana de aturdimiento o un ataque pendiente.
 - La prueba automatizada inicializa todos los indicadores transitorios y verifica que el método los restablece sin depender de la escena 3D.
+
+## Reemplazo seguro de checkpoints en Windows
+
+- Antes de publicar un guardado se valida el archivo temporal completo.
+- Si el checkpoint principal es válido, el respaldo anterior se rota y el principal pasa a `.bak`; esto evita intentar renombrar sobre un destino existente, operación que falla en Windows.
+- Si el principal está dañado, se elimina únicamente después de validar el temporal y se conserva intacto el último `.bak` válido.
+- Si falla la publicación después de rotar un principal válido, se intenta restaurar el respaldo al nombre principal.
+- Las pruebas cubren la reparación de un principal corrupto conservando el respaldo y dos guardados consecutivos que rotan correctamente la copia anterior.
+- La comprobación se ejecuta en el workflow de Windows export (runner Linux), por lo que valida la lógica de archivos, pero la prueba final sobre el comportamiento del sistema de archivos NTFS sigue siendo una comprobación manual recomendada.
