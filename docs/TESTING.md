@@ -166,3 +166,13 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Si falla la publicación después de rotar un principal válido, se intenta restaurar el respaldo al nombre principal.
 - Las pruebas cubren la reparación de un principal corrupto conservando el respaldo y dos guardados consecutivos que rotan correctamente la copia anterior.
 - La comprobación se ejecuta en el workflow de Windows export (runner Linux), por lo que valida la lógica de archivos, pero la prueba final sobre el comportamiento del sistema de archivos NTFS sigue siendo una comprobación manual recomendada.
+
+
+## Salto con tolerancia de aterrizaje y bordes
+
+- El salto conserva el disparo por flanco de Espacio: mantener la tecla no genera saltos repetidos.
+- Se añade una ventana de buffer de 0,12 s para registrar una pulsación justo antes de aterrizar y ejecutarla al tocar suelo.
+- Se añade una ventana coyote de 0,12 s después de abandonar un borde, permitiendo saltar durante ese breve margen.
+- Cada salto exitoso sigue consumiendo 12 puntos de resistencia mediante el presupuesto común; si no hay resistencia suficiente, no se ejecuta.
+- Ambas ventanas se limpian al reiniciar la historia o reaparecer tras una muerte.
+- Las pruebas cubren pulsación anticipada, salto durante coyote time, coste de resistencia, rechazo por resistencia insuficiente y limpieza de temporizadores.
