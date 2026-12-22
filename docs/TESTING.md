@@ -176,3 +176,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Cada salto exitoso sigue consumiendo 12 puntos de resistencia mediante el presupuesto común; si no hay resistencia suficiente, no se ejecuta.
 - Ambas ventanas se limpian al reiniciar la historia o reaparecer tras una muerte.
 - Las pruebas cubren pulsación anticipada, salto durante coyote time, coste de resistencia, rechazo por resistencia insuficiente y limpieza de temporizadores.
+
+
+## Muerte por agotamiento fuera de combate
+
+- La pérdida de salud por hambre o deshidratación ahora se resuelve también cuando no hay una persecución activa. Antes, la comprobación de muerte estaba dentro del bloque de combate y podía dejar a Subaru con salud cero sin activar el retorno por muerte.
+- `should_return_from_noncombat_death()` separa la condición comprobable de la transición de escena: solo devuelve verdadero con salud igual a cero o inferior y sin amenaza activa.
+- `_physics_process` evalúa esta condición inmediatamente después de avanzar la supervivencia, ejecuta el retorno por muerte y termina ese frame antes de procesar movimiento o entradas.
+- Las pruebas cubren salud agotada fuera de combate, salud agotada durante una amenaza (que conserva la resolución de combate) y salud positiva.
