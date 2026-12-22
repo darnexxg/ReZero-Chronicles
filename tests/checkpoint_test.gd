@@ -4,6 +4,16 @@ const Game = preload("res://main.gd")
 
 func _initialize() -> void:
 	var game = Game.new()
+	# Survival depletion outside combat must trigger the same death path;
+	# an enemy encounter keeps its own post-hit death resolution.
+	game.health = 0.0
+	game.danger = false
+	assert(game.should_return_from_noncombat_death())
+	game.danger = true
+	assert(not game.should_return_from_noncombat_death())
+	game.health = 1.0
+	game.danger = false
+	assert(not game.should_return_from_noncombat_death())
 	# Holding jump through landing cannot trigger another jump until released.
 	assert(game.consume_jump_press(true))
 	assert(not game.consume_jump_press(true))
