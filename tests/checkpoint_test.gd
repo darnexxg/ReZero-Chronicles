@@ -288,6 +288,22 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.stamina, 38.0))
 	assert(game.ration_count == 1 and game.water_count == 2)
 
+	# Replacing a corrupt primary must work on Windows without deleting the
+	# last valid backup. The newly written primary becomes the current checkpoint.
+	game.objective = 4
+	game.save_progress()
+	var repaired_primary := game.read_checkpoint(game.save_path)
+	var preserved_backup := game.read_checkpoint(game.save_path + ".bak")
+	assert(not repaired_primary.is_empty() and repaired_primary.get("objective", -1) == 4)
+	assert(not preserved_backup.is_empty() and preserved_backup.get("objective", -1) == 2)
+
+	# Repeated saves rotate an existing backup instead of failing on an occupied
+	# destination (the rename-over-existing behavior differs on Windows).
+	game.objective = 5
+	game.save_progress()
+	assert(game.read_checkpoint(game.save_path).get("objective", -1) == 5)
+	assert(game.read_checkpoint(game.save_path + ".bak").get("objective", -1) == 4)
+
 	for path in [game.save_path, game.save_path + ".bak", game.save_path + ".tmp", invalid_path, legacy_path]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
