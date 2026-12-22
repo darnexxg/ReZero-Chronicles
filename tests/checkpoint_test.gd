@@ -12,6 +12,24 @@ func _initialize() -> void:
 	assert(game.consume_jump_press(true))
 	assert(not game.consume_jump_press(true))
 	game.consume_jump_press(false)
+	# Jump input is buffered briefly before landing and coyote time permits
+	# a short grace period after leaving an edge; each jump still costs stamina.
+	game.stamina = 30.0
+	assert(not game.update_jump_window(0.01, false, true))
+	assert(game.update_jump_window(0.01, true, false))
+	assert(is_equal_approx(game.stamina, 18.0))
+	assert(not game.update_jump_window(0.01, false, false))
+	game.stamina = 30.0
+	assert(not game.update_jump_window(0.01, true, false))
+	assert(game.update_jump_window(0.05, false, true))
+	assert(is_equal_approx(game.stamina, 18.0))
+	game.stamina = 5.0
+	assert(not game.update_jump_window(0.01, true, true))
+	assert(is_equal_approx(game.stamina, 5.0))
+	game.coyote_jump_time = 0.1
+	game.jump_buffer_time = 0.1
+	game.reset_transient_combat_state()
+	assert(is_equal_approx(game.coyote_jump_time, 0.0) and is_equal_approx(game.jump_buffer_time, 0.0))
 	# Death/restart cleanup clears transient combat and input state.
 	game.guarding = true
 	game.dodge_held = true
