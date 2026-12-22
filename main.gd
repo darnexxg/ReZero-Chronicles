@@ -110,12 +110,31 @@ func save_progress():
 	if read_checkpoint(temporary) != data:
 		push_warning("Guardado temporal inválido; se conserva el anterior.")
 		return
-	if not read_checkpoint(save_path).is_empty():
-		if DirAccess.rename_absolute(save_path, backup) != OK:
-			push_warning("No se pudo conservar la copia del guardado.")
+	var primary_is_valid := not read_checkpoint(save_path).is_empty()
+	# Windows cannot reliably rename over an existing destination. Rotate a valid
+	# primary only after removing the previous backup; never discard a valid backup
+	# when the primary is already corrupt.
+	if primary_is_valid and FileAccess.file_exists(backup):
+		var backup_remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(backup))
+		if backup_remove_error != OK:
+			push_warning("No se pudo preparar la copia de respaldo; se conserva el guardado actual.")
 			return
+	if FileAccess.file_exists(save_path):
+		if primary_is_valid:
+			if DirAccess.rename_absolute(save_path, backup) != OK:
+				push_warning("No se pudo conservar la copia del guardado.")
+				return
+		else:
+			# The temporary file has already passed validation, so the corrupt primary
+			# can be removed while the last known-good .bak remains untouched.
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path)) != OK:
+				push_warning("El guardado principal está dañado y no se pudo reemplazar.")
+				return
 	if DirAccess.rename_absolute(temporary, save_path) != OK:
-		push_warning("No se pudo publicar el guardado; se conserva la copia.")
+		# If rotation succeeded but publishing failed, restore the previous primary.
+		if primary_is_valid and FileAccess.file_exists(backup) and not FileAccess.file_exists(save_path):
+			DirAccess.rename_absolute(backup, save_path)
+		push_warning("No se pudo publicar el guardado; se conserva la última copia válida.")
 
 func load_progress():
 	var data := read_checkpoint(save_path)
