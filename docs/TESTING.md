@@ -140,3 +140,12 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Mantener Espacio durante un aterrizaje no dispara un segundo salto; es necesario soltar y volver a pulsar.
 - `consume_jump_press` centraliza el estado de la tecla y permite probar la secuencia de pulsar, mantener, soltar y volver a pulsar sin iniciar la escena.
 - La suite automatizada comprueba que una pulsación sostenida no genera saltos repetidos y que una nueva pulsación después de soltar sí se acepta.
+
+
+## Penalización reversible por heridas críticas
+
+- Con salud igual o inferior al 25 %, el desplazamiento se reduce al 80 %; no inmoviliza al personaje.
+- Mientras la salud permanezca en ese umbral, correr cuesta un 25 % más de resistencia y la recuperación pasiva de resistencia baja al 75 % de su tasa habitual.
+- Al superar el 25 % de salud, los tres modificadores vuelven inmediatamente a 1,0. No se alteran el daño recibido ni la salud máxima.
+- La penalización se combina multiplicativamente con hambre, hidratación y agotamiento, manteniendo el renderizador GL Compatibility y sin añadir coste gráfico.
+- Las pruebas cubren el umbral inclusivo del 25 % y la recuperación justo por encima del umbral.
