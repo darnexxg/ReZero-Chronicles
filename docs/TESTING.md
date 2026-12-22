@@ -149,3 +149,11 @@ El escenario y los personajes siguen siendo un prototipo de geometría procedura
 - Al superar el 25 % de salud, los tres modificadores vuelven inmediatamente a 1,0. No se alteran el daño recibido ni la salud máxima.
 - La penalización se combina multiplicativamente con hambre, hidratación y agotamiento, manteniendo el renderizador GL Compatibility y sin añadir coste gráfico.
 - Las pruebas cubren el umbral inclusivo del 25 % y la recuperación justo por encima del umbral.
+
+
+## Limpieza de estado transitorio al reiniciar o volver por muerte
+
+- `reset_transient_combat_state()` limpia guardia, pulsaciones mantenidas, salto, esquiva, enfriamiento, aturdimiento, preparación del ataque y retraso de recuperación.
+- Se ejecuta al reiniciar la historia y al regresar por muerte; el checkpoint narrativo y los recursos persistentes conservan su lógica existente.
+- Evita que una tecla mantenida antes de morir se interprete como una pulsación nueva al reaparecer, y evita que el enemigo herede una ventana de aturdimiento o un ataque pendiente.
+- La prueba automatizada inicializa todos los indicadores transitorios y verifica que el método los restablece sin depender de la escena 3D.
