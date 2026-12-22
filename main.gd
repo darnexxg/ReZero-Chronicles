@@ -229,6 +229,17 @@ func recover_stamina(amount: float) -> void:
 func stamina_movement_multiplier() -> float:
 	return 0.75 if stamina <= 10.0 else 1.0
 
+# Wounds have a readable, reversible impact on traversal and exertion.
+# Critical health slows movement; sprinting becomes less efficient and recovery weaker.
+func health_movement_multiplier() -> float:
+	return 0.8 if health <= 25.0 else 1.0
+
+func health_stamina_cost_multiplier() -> float:
+	return 1.25 if health <= 25.0 else 1.0
+
+func health_stamina_recovery_multiplier() -> float:
+	return 0.75 if health <= 25.0 else 1.0
+
 # Guarding trades safety for a deliberately slower stamina economy.
 func stamina_recovery_rate(moving: bool, is_guarding: bool) -> float:
 	if is_guarding:
@@ -804,7 +815,7 @@ func _physics_process(delta):
 	if stamina >= 25.0: sprint_locked = false
 	guarding = Input.is_physical_key_pressed(KEY_C) and direction.length() > 0.1
 	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) and not sprint_locked and not guarding and direction.length() > 0.1
-	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier() * stamina_movement_multiplier()
+	var speed := (8.0 if sprint else 4.5) * survival_movement_multiplier() * stamina_movement_multiplier() * health_movement_multiplier()
 	if guarding: speed *= 0.65
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_time = maxf(0.0, dodge_time - delta)
@@ -893,12 +904,12 @@ func _physics_process(delta):
 		if danger and health <= 0.0:
 			return_by_death()
 	if sprint and dodge_time <= 0.0:
-		consume_stamina(25.0 * sprint_stamina_cost_multiplier() * delta)
+		consume_stamina(25.0 * sprint_stamina_cost_multiplier() * health_stamina_cost_multiplier() * delta)
 		recovery_delay = 0.8
 	else:
 		recovery_delay = maxf(0.0, recovery_delay - delta)
 		if recovery_delay <= 0.0 and dodge_time <= 0.0:
-			recover_stamina(stamina_recovery_rate(not direction.is_zero_approx(), guarding) * delta)
+			recover_stamina(stamina_recovery_rate(not direction.is_zero_approx(), guarding) * health_stamina_recovery_multiplier() * delta)
 	var desired_horizontal := direction * speed
 	var steering := 60.0 if dodge_time > 0.0 else 28.0
 	var horizontal := steer_horizontal_velocity(Vector3(player.velocity.x, 0.0, player.velocity.z), desired_horizontal, delta, player.is_on_floor(), steering)
