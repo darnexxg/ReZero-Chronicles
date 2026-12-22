@@ -117,6 +117,16 @@ func _initialize() -> void:
 	assert(is_equal_approx(game.survival_movement_multiplier(), 1.0))
 	assert(is_equal_approx(game.sprint_stamina_cost_multiplier(), 1.0))
 
+	# Critical wounds affect travel, sprint efficiency and passive recovery; healing clears the penalties.
+	game.health = 25.0
+	assert(is_equal_approx(game.health_movement_multiplier(), 0.8))
+	assert(is_equal_approx(game.health_stamina_cost_multiplier(), 1.25))
+	assert(is_equal_approx(game.health_stamina_recovery_multiplier(), 0.75))
+	game.health = 25.01
+	assert(is_equal_approx(game.health_movement_multiplier(), 1.0))
+	assert(is_equal_approx(game.health_stamina_cost_multiplier(), 1.0))
+	assert(is_equal_approx(game.health_stamina_recovery_multiplier(), 1.0))
+
 	# Shared stamina budget: dodge/jump costs, exhaustion penalty and safe recovery.
 	game.stamina = 30.0
 	assert(game.consume_stamina(12.0))
