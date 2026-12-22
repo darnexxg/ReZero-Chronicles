@@ -204,6 +204,10 @@ func advance_survival(delta: float, sprinting: bool, moving: bool) -> void:
 	if hydration <= 0.0:
 		health = maxf(0.0, health - delta * 2.0)
 
+# Starvation and dehydration can be fatal even outside an active enemy encounter.
+func should_return_from_noncombat_death() -> bool:
+	return not danger and health <= 0.0
+
 # Survival pressure affects traversal before it becomes lethal.
 # Values are clamped so low needs remain challenging but never freeze movement.
 func survival_movement_multiplier() -> float:
@@ -857,6 +861,10 @@ func _unhandled_input(event):
 func _physics_process(delta):
 	if paused: return
 	advance_survival(delta, Input.is_physical_key_pressed(KEY_SHIFT), Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_D))
+	# Resolve lethal survival depletion before movement or HUD updates.
+	if should_return_from_noncombat_death():
+		return_by_death()
+		return
 	health_bar.value = health
 	stamina_bar.value = stamina
 	hunger_bar.value = hunger
