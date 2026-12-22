@@ -12,6 +12,27 @@ func _initialize() -> void:
 	assert(game.consume_jump_press(true))
 	assert(not game.consume_jump_press(true))
 	game.consume_jump_press(false)
+	# Death/restart cleanup clears transient combat and input state.
+	game.guarding = true
+	game.dodge_held = true
+	game.jump_key_held = true
+	game.dodge_time = 0.2
+	game.dodge_cooldown = 0.7
+	game.dodge_direction = Vector3.FORWARD
+	game.enemy_stagger_time = 1.0
+	game.attack_windup = true
+	game.attack_clock = 0.6
+	game.last_attack_hit = true
+	game.recovery_delay = 0.8
+	game.sprint_locked = true
+	game.reset_transient_combat_state()
+	assert(not game.guarding and not game.dodge_held and not game.jump_key_held)
+	assert(is_equal_approx(game.dodge_time, 0.0) and is_equal_approx(game.dodge_cooldown, 0.0))
+	assert(game.dodge_direction == Vector3.ZERO)
+	assert(is_equal_approx(game.enemy_stagger_time, 0.0) and not game.attack_windup)
+	assert(is_equal_approx(game.attack_clock, 0.0) and not game.last_attack_hit)
+	assert(is_equal_approx(game.recovery_delay, 0.0) and not game.sprint_locked)
+
 	game.save_path = "user://checkpoint_test.save"
 	game.memories = 2
 	game.objective = 2
