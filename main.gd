@@ -686,10 +686,7 @@ func reset_story():
 	hydration = 100.0
 	ration_count = 2
 	water_count = 2
-	sprint_locked = false
-	recovery_delay = 0.0
-	dodge_time = 0.0
-	dodge_cooldown = 0.0
+	reset_transient_combat_state()
 	player.position = spawn
 	player.velocity = Vector3.ZERO
 	hint = ""
